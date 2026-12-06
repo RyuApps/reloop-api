@@ -23,6 +23,10 @@ public enum ErrorCode {
     AVATAR_INVALID(HttpStatus.BAD_REQUEST, "プロフィール画像を確認してください。"),
     /** プロフィール画像の保管障害 */
     AVATAR_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "プロフィール画像を保存できませんでした。"),
+    /** 不正な出品画像 */
+    ITEM_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "出品画像を確認してください。"),
+    /** 出品画像の保管障害 */
+    ITEM_IMAGE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "出品画像を保存できませんでした。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**

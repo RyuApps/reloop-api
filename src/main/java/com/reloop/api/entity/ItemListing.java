@@ -1,0 +1,163 @@
+package com.reloop.api.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * 出品情報
+ */
+@Entity
+@Table(name = "item_listing")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class ItemListing {
+
+    /**
+     * 内部主キー
+     */
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Getter
+    private Long id;
+
+    /**
+     * 公開 UID
+     */
+    @Column(length = 16, nullable = false)
+    private String uid;
+
+    /**
+     * 出品者の内部 ID
+     */
+    @Column(name = "seller_id", nullable = false)
+    private Long sellerId;
+
+    /**
+     * アイテム名
+     */
+    @Column(length = 256, nullable = false)
+    private String title;
+
+    /**
+     * カテゴリーコード
+     */
+    @Column(length = 32, nullable = false)
+    private String category;
+
+    /**
+     * アイテムの状態
+     */
+    @Column(length = 32, nullable = false)
+    private String condition;
+
+    /**
+     * アイテムの説明
+     */
+    @Column(nullable = false)
+    private String description;
+
+    /**
+     * 公開エリア
+     */
+    @Column(length = 64, nullable = false)
+    private String area;
+
+    /**
+     * 取引種別
+     */
+    @Column(name = "trade_type", length = 32, nullable = false)
+    private String tradeType;
+
+    /**
+     * 交換希望
+     */
+    @Column(name = "exchange_preference")
+    private String exchangePreference;
+
+    /**
+     * 受け渡し方法
+     */
+    @Column(name = "handover_method", length = 32, nullable = false)
+    private String handoverMethod;
+
+    /**
+     * 手渡し先の都道府県
+     */
+    @Column(name = "handover_prefecture", length = 32)
+    private String handoverPrefecture;
+
+    /**
+     * 手渡し先の市区町村
+     */
+    @Column(name = "handover_municipality", length = 64)
+    private String handoverMunicipality;
+
+    /**
+     * 手渡しの補足
+     */
+    @Column(name = "handover_details")
+    private String handoverDetails;
+
+    /**
+     * 送料負担
+     */
+    @Column(name = "shipping_fee", length = 32)
+    private String shippingFee;
+
+    /**
+     * 出品情報の作成
+     * 登録する項目を保持する。
+     *
+     * @param uid 公開 UID
+     * @param sellerId 出品者の内部 ID
+     * @param title アイテム名
+     * @param category カテゴリーコード
+     * @param condition アイテムの状態
+     * @param description アイテムの説明
+     * @param area 公開エリア
+     * @param tradeType 取引種別
+     * @param exchangePreference 交換希望
+     * @param handoverMethod 受け渡し方法
+     * @param handoverPrefecture 手渡し先の都道府県
+     * @param handoverMunicipality 手渡し先の市区町村
+     * @param handoverDetails 手渡しの補足
+     * @param shippingFee 送料負担
+     */
+    public ItemListing(
+            String uid,
+            Long sellerId,
+            String title,
+            String category,
+            String condition,
+            String description,
+            String area,
+            String tradeType,
+            String exchangePreference,
+            String handoverMethod,
+            String handoverPrefecture,
+            String handoverMunicipality,
+            String handoverDetails,
+            String shippingFee) {
+
+        this.uid = uid;
+        this.sellerId = sellerId;
+        this.title = title;
+        this.category = category;
+        this.condition = condition;
+        this.description = description;
+        this.area = area;
+        this.tradeType = tradeType;
+        this.exchangePreference = exchangePreference;
+        this.handoverMethod = handoverMethod;
+        this.handoverPrefecture = handoverPrefecture;
+        this.handoverMunicipality = handoverMunicipality;
+        this.handoverDetails = handoverDetails;
+        this.shippingFee = shippingFee;
+    }
+}
