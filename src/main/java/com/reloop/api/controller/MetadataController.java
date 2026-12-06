@@ -6,9 +6,11 @@ import java.util.List;
 import com.reloop.api.common.Result;
 import com.reloop.api.common.enums.ItemCategory;
 import com.reloop.api.common.enums.ItemListingStatus;
+import com.reloop.api.common.enums.ItemReportReason;
 import com.reloop.api.common.enums.ItemTransactionSection;
 import com.reloop.api.form.response.ItemCategoryResponse;
 import com.reloop.api.form.response.ItemListingStatusFilterResponse;
+import com.reloop.api.form.response.ItemReportReasonResponse;
 import com.reloop.api.form.response.ItemTransactionSectionResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -52,5 +54,16 @@ public class MetadataController {
                 .toList();
 
         return Result.success(sections);
+    }
+
+    @Operation(summary = "出品通報理由一覧", description = "出品通報の理由を表示順で返す。")
+    @GetMapping("/item-report-reasons")
+    public Result<List<ItemReportReasonResponse>> listItemReportReasons() {
+
+        List<ItemReportReasonResponse> reasons = Arrays.stream(ItemReportReason.values())
+                .map(reason -> new ItemReportReasonResponse(reason.getCode(), reason.getLabel()))
+                .toList();
+
+        return Result.success(reasons);
     }
 }

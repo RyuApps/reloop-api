@@ -75,7 +75,7 @@ public class ItemApplicationService {
         Long applicantId = applicant.getId();
         String offeredUid = request.offeredItemUid();
         boolean hasOffer = offeredUid != null && !offeredUid.isBlank();
-        List<ItemListing> lockedListings = listingRepository.findLockedForApplication(
+        List<ItemListing> lockedListings = listingRepository.findLockedByUids(
                 hasOffer ? List.of(listingUid, offeredUid) : List.of(listingUid));
 
         ItemListing listing = lockedListings.stream()

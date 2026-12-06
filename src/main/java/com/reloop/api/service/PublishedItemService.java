@@ -102,7 +102,7 @@ public class PublishedItemService {
         return new PublishedItemDetailResponse(listing.getUid(), listing.getTitle(), listing.getArea(),
                 listing.getCategory(), listing.getCondition(), listing.getDescription(), listing.getTradeType(),
                 listing.getExchangePreference(), listing.getHandoverMethod(), listing.getHandoverDetails(),
-                listing.getShippingFee(), seller.getUsername(), seller.getAvatarUrl(), listing.getPublishedAt(),
+                listing.getShippingFee(), seller.getUid(), seller.getUsername(), seller.getAvatarUrl(), listing.getPublishedAt(),
                 currentUser.requireIdentity().uid().equals(seller.getFirebaseUid()), images);
     }
 }

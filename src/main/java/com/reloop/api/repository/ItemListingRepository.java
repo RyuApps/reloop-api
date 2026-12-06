@@ -149,7 +149,7 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
             @Param("status") String status);
 
     /**
-     * 申請対象と交換品のロック
+     * 公開 UID による出品のロック
      * 出品編集や取り消しとの競合を防ぐため内部 ID 順でロックする。
      *
      * @param uids 対象出品の公開 UID
@@ -157,7 +157,7 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT listing FROM ItemListing listing WHERE listing.uid IN :uids ORDER BY listing.id")
-    List<ItemListing> findLockedForApplication(@Param("uids") List<String> uids);
+    List<ItemListing> findLockedByUids(@Param("uids") List<String> uids);
 
     /**
      * 取引対象の出品のロック

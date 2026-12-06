@@ -17,6 +17,7 @@ import java.util.List;
  * @param handoverMethod 受け渡し方法
  * @param handoverDetails 手渡しの補足
  * @param shippingFee 送料負担
+ * @param sellerUid 出品者の公開 UID
  * @param sellerName 出品者の表示名
  * @param sellerAvatarUrl 出品者のプロフィール画像
  * @param publishedAt 公開日時
@@ -35,6 +36,7 @@ public record PublishedItemDetailResponse(
         String handoverMethod,
         String handoverDetails,
         String shippingFee,
+        String sellerUid,
         String sellerName,
         String sellerAvatarUrl,
         OffsetDateTime publishedAt,
