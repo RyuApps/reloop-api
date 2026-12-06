@@ -12,7 +12,10 @@ import com.reloop.api.form.response.ItemListingEditResponse;
 import com.reloop.api.form.response.ItemListingRelistResponse;
 import com.reloop.api.form.response.ItemListingResponse;
 import com.reloop.api.form.response.OwnedItemListingPageResponse;
+import com.reloop.api.form.response.PublishedItemDetailResponse;
+import com.reloop.api.form.response.PublishedItemPageResponse;
 import com.reloop.api.service.ItemListingService;
+import com.reloop.api.service.PublishedItemService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,6 +42,49 @@ public class ItemListingController {
      * 出品サービス
      */
     private final ItemListingService itemListingService;
+
+    /**
+     * 公開アイテムサービス
+     */
+    private final PublishedItemService publishedItemService;
+
+    @Operation(summary = "公開アイテム検索", description = "公開中の出品を条件で絞り込み、ページ単位で返す。")
+    @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @ApiErrors({
+            ErrorCode.VALIDATION_FAILED,
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @GetMapping
+    public Result<PublishedItemPageResponse> search(
+            @RequestParam(name = "keyword", defaultValue = "") String keyword,
+            @RequestParam(name = "category", defaultValue = "") String category,
+            @RequestParam(name = "area", defaultValue = "") String area,
+            @RequestParam(name = "tradeType", defaultValue = "") String tradeType,
+            @RequestParam(name = "order", defaultValue = "newest") String order,
+            @RequestParam(name = "page", defaultValue = "1") int page) {
+
+        PublishedItemPageResponse response = publishedItemService.search(keyword, category, area, tradeType, order, page);
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "公開アイテム詳細", description = "公開中の出品内容と画像を返す。")
+    @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @GetMapping("/{uid}")
+    public Result<PublishedItemDetailResponse> getPublished(@PathVariable("uid") String uid) {
+
+        PublishedItemDetailResponse response = publishedItemService.getDetail(uid);
+
+        return Result.success(response);
+    }
 
     @Operation(summary = "自分の出品一覧", description = "ログイン中のユーザーの出品を状態で絞り込み、メイン画像付きで新着順に10件ずつ返す。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)

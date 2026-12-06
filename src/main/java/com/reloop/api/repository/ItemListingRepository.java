@@ -1,9 +1,11 @@
 package com.reloop.api.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import com.reloop.api.entity.ItemListing;
 import com.reloop.api.form.response.OwnedItemListingResponse;
+import com.reloop.api.form.response.PublishedItemResponse;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,6 +43,71 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
             """)
     Page<OwnedItemListingResponse> findOwnedListings(
             @Param("sellerId") Long sellerId, @Param("status") String status, Pageable pageable);
+
+    /**
+     * 公開アイテムの検索
+     * 有効な出品者の公開中の出品を検索する。
+     *
+     * @param keyword アイテム名またはエリアの検索語
+     * @param category カテゴリーコード
+     * @param area 公開エリア
+     * @param tradeType 取引種別
+     * @param pageable ページと並び順
+     * @return 公開アイテムの検索結果
+     */
+    @Query(value = """
+            SELECT new com.reloop.api.form.response.PublishedItemResponse(
+                listing.uid, listing.title, listing.category, listing.area, listing.tradeType, image.imageUrl,
+                seller.username, seller.avatarUrl, listing.publishedAt)
+            FROM ItemListing listing
+            JOIN UserEntity seller ON seller.id = listing.sellerId AND seller.status = 'ACTIVE'
+            LEFT JOIN ItemImage image ON image.listingId = listing.id AND image.sortOrder = 0
+            WHERE listing.status = 'published'
+                AND (:keyword = '' OR LOCATE(:keyword, LOWER(listing.title)) > 0 OR LOCATE(:keyword, LOWER(listing.area)) > 0)
+                AND (:category = '' OR listing.category = :category)
+                AND (:area = '' OR listing.area = :area)
+                AND (:tradeType = '' OR listing.tradeType = :tradeType)
+            """, countQuery = """
+            SELECT COUNT(listing)
+            FROM ItemListing listing
+            JOIN UserEntity seller ON seller.id = listing.sellerId AND seller.status = 'ACTIVE'
+            WHERE listing.status = 'published'
+                AND (:keyword = '' OR LOCATE(:keyword, LOWER(listing.title)) > 0 OR LOCATE(:keyword, LOWER(listing.area)) > 0)
+                AND (:category = '' OR listing.category = :category)
+                AND (:area = '' OR listing.area = :area)
+                AND (:tradeType = '' OR listing.tradeType = :tradeType)
+            """)
+    Page<PublishedItemResponse> searchPublished(
+            @Param("keyword") String keyword,
+            @Param("category") String category,
+            @Param("area") String area,
+            @Param("tradeType") String tradeType,
+            Pageable pageable);
+
+    /**
+     * 公開エリアの取得
+     * 有効な出品者の公開中の出品に設定されたエリアを取得する。
+     *
+     * @return 重複のない公開エリア
+     */
+    @Query("""
+            SELECT DISTINCT listing.area
+            FROM ItemListing listing
+            JOIN UserEntity seller ON seller.id = listing.sellerId AND seller.status = 'ACTIVE'
+            WHERE listing.status = 'published'
+            ORDER BY listing.area
+            """)
+    List<String> findPublishedAreas();
+
+    /**
+     * 公開アイテムの取得
+     * 公開 UID と公開状態で出品を取得する。
+     *
+     * @param uid 出品の公開 UID
+     * @param status 出品の公開状態
+     * @return 該当する出品
+     */
+    Optional<ItemListing> findByUidAndStatus(String uid, String status);
 
     /**
      * 編集対象の取得

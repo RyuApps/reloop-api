@@ -1,0 +1,103 @@
+package com.reloop.api.service;
+
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Set;
+
+import com.reloop.api.common.ApiException;
+import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.enums.ItemCategory;
+import com.reloop.api.common.enums.ItemListingStatus;
+import com.reloop.api.entity.ItemListing;
+import com.reloop.api.entity.UserEntity;
+import com.reloop.api.form.response.ItemListingImageResponse;
+import com.reloop.api.form.response.PublishedItemDetailResponse;
+import com.reloop.api.form.response.PublishedItemPageResponse;
+import com.reloop.api.repository.ItemImageRepository;
+import com.reloop.api.repository.ItemListingRepository;
+import com.reloop.api.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 公開アイテムサービス
+ */
+@Service
+@RequiredArgsConstructor
+public class PublishedItemService {
+
+    /** 出品情報リポジトリ */
+    private final ItemListingRepository listingRepository;
+
+    /** 出品画像リポジトリ */
+    private final ItemImageRepository imageRepository;
+
+    /** ユーザーリポジトリ */
+    private final UserRepository userRepository;
+
+    /** 検索結果のページサイズ */
+    private static final int PAGE_SIZE = 12;
+
+    /** 取引種別コード */
+    private static final Set<String> TRADE_TYPES = Set.of("gift", "exchange");
+
+    /**
+     * 公開アイテムの検索
+     * 検索条件と並び順を検証し、公開中のアイテムをページ単位で取得する。
+     *
+     * @param keyword アイテム名またはエリアの検索語
+     * @param category カテゴリーコード
+     * @param area 公開エリア
+     * @param tradeType 取引種別
+     * @param order 並び順
+     * @param page ページ番号（1 始まり）
+     * @return 公開中のアイテムの検索結果
+     */
+    @Transactional(readOnly = true)
+    public PublishedItemPageResponse search(String keyword, String category, String area, String tradeType,
+            String order, int page) {
+
+        if (keyword.length() > 100 || area.length() > 64 || page < 1 || page - 1 > Integer.MAX_VALUE / PAGE_SIZE
+                || (!category.isEmpty() && Arrays.stream(ItemCategory.values())
+                        .noneMatch(option -> option.getCode().equals(category)))
+                || (!tradeType.isEmpty() && !TRADE_TYPES.contains(tradeType))
+                || (!"newest".equals(order) && !"oldest".equals(order))) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+
+        Sort.Direction direction = "oldest".equals(order) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        var result = listingRepository.searchPublished(keyword.strip().toLowerCase(Locale.ROOT), category, area,
+                tradeType, PageRequest.of(page - 1, PAGE_SIZE, Sort.by(direction, "publishedAt", "id")));
+
+        return new PublishedItemPageResponse(result.getContent(), listingRepository.findPublishedAreas(),
+                page, result.getTotalPages(), result.getTotalElements());
+    }
+
+    /**
+     * 公開アイテム詳細の取得
+     * 公開中のアイテムと、有効な出品者の公開プロフィールを取得する。
+     *
+     * @param uid 出品の公開 UID
+     * @return 公開アイテムの詳細
+     */
+    @Transactional(readOnly = true)
+    public PublishedItemDetailResponse getDetail(String uid) {
+
+        ItemListing listing = listingRepository.findByUidAndStatus(uid, ItemListingStatus.PUBLISHED.getCode())
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        UserEntity seller = userRepository.findById(listing.getSellerId())
+                .filter(user -> "ACTIVE".equals(user.getStatus()))
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        var images = imageRepository.findByListingIdOrderBySortOrder(listing.getId()).stream()
+                .map(image -> new ItemListingImageResponse(image.getUid(), image.getImageUrl()))
+                .toList();
+
+        return new PublishedItemDetailResponse(listing.getUid(), listing.getTitle(), listing.getArea(),
+                listing.getCategory(), listing.getCondition(), listing.getDescription(), listing.getTradeType(),
+                listing.getExchangePreference(), listing.getHandoverMethod(), listing.getHandoverDetails(),
+                listing.getShippingFee(), seller.getUsername(), seller.getAvatarUrl(), images);
+    }
+}

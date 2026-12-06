@@ -1,0 +1,38 @@
+package com.reloop.api.form.response;
+
+import java.util.List;
+
+/**
+ * 公開アイテムの詳細情報
+ *
+ * @param uid 出品の公開 UID
+ * @param title アイテム名
+ * @param area 公開エリア
+ * @param category カテゴリーコード
+ * @param condition アイテムの状態
+ * @param description アイテムの説明
+ * @param tradeType 取引種別
+ * @param exchangePreference 交換希望
+ * @param handoverMethod 受け渡し方法
+ * @param handoverDetails 手渡しの補足
+ * @param shippingFee 送料負担
+ * @param sellerName 出品者の表示名
+ * @param sellerAvatarUrl 出品者のプロフィール画像
+ * @param images 表示順の画像
+ */
+public record PublishedItemDetailResponse(
+        String uid,
+        String title,
+        String area,
+        String category,
+        String condition,
+        String description,
+        String tradeType,
+        String exchangePreference,
+        String handoverMethod,
+        String handoverDetails,
+        String shippingFee,
+        String sellerName,
+        String sellerAvatarUrl,
+        List<ItemListingImageResponse> images) {
+}
