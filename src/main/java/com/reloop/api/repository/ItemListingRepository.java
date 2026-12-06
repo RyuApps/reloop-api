@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.reloop.api.entity.ItemListing;
+import com.reloop.api.form.response.ItemApplicationOfferResponse;
 import com.reloop.api.form.response.OwnedItemListingResponse;
 import com.reloop.api.form.response.PublishedItemResponse;
 import jakarta.persistence.LockModeType;
@@ -129,4 +130,32 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<ItemListing> findLockedByUidAndSellerId(String uid, Long sellerId);
+
+    /**
+     * 交換品候補の取得
+     * 申請者の公開中の出品を新着順に返す。
+     *
+     * @param sellerId 申請者の内部 ID
+     * @param status 公開状態
+     * @return 選択できる交換品
+     */
+    @Query("""
+            SELECT new com.reloop.api.form.response.ItemApplicationOfferResponse(listing.uid, listing.title)
+            FROM ItemListing listing
+            WHERE listing.sellerId = :sellerId AND listing.status = :status
+            ORDER BY listing.publishedAt DESC, listing.id DESC
+            """)
+    List<ItemApplicationOfferResponse> findApplicationOffers(@Param("sellerId") Long sellerId,
+            @Param("status") String status);
+
+    /**
+     * 申請対象と交換品のロック
+     * 出品編集や取り消しとの競合を防ぐため内部 ID 順でロックする。
+     *
+     * @param uids 対象出品の公開 UID
+     * @return ロックした出品
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT listing FROM ItemListing listing WHERE listing.uid IN :uids ORDER BY listing.id")
+    List<ItemListing> findLockedForApplication(@Param("uids") List<String> uids);
 }

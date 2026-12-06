@@ -16,6 +16,7 @@ import com.reloop.api.form.response.PublishedItemPageResponse;
 import com.reloop.api.repository.ItemImageRepository;
 import com.reloop.api.repository.ItemListingRepository;
 import com.reloop.api.repository.UserRepository;
+import com.reloop.api.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -37,6 +38,9 @@ public class PublishedItemService {
 
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
+
+    /** 認証済みユーザー情報 */
+    private final CurrentUser currentUser;
 
     /** 検索結果のページサイズ */
     private static final int PAGE_SIZE = 12;
@@ -98,6 +102,7 @@ public class PublishedItemService {
         return new PublishedItemDetailResponse(listing.getUid(), listing.getTitle(), listing.getArea(),
                 listing.getCategory(), listing.getCondition(), listing.getDescription(), listing.getTradeType(),
                 listing.getExchangePreference(), listing.getHandoverMethod(), listing.getHandoverDetails(),
-                listing.getShippingFee(), seller.getUsername(), seller.getAvatarUrl(), images);
+                listing.getShippingFee(), seller.getUsername(), seller.getAvatarUrl(), listing.getPublishedAt(),
+                currentUser.requireIdentity().uid().equals(seller.getFirebaseUid()), images);
     }
 }

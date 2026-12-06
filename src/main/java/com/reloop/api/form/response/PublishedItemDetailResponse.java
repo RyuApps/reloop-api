@@ -1,5 +1,6 @@
 package com.reloop.api.form.response;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
@@ -18,6 +19,8 @@ import java.util.List;
  * @param shippingFee 送料負担
  * @param sellerName 出品者の表示名
  * @param sellerAvatarUrl 出品者のプロフィール画像
+ * @param publishedAt 公開日時
+ * @param ownListing 閲覧者本人の出品かどうか
  * @param images 表示順の画像
  */
 public record PublishedItemDetailResponse(
@@ -34,5 +37,7 @@ public record PublishedItemDetailResponse(
         String shippingFee,
         String sellerName,
         String sellerAvatarUrl,
+        OffsetDateTime publishedAt,
+        boolean ownListing,
         List<ItemListingImageResponse> images) {
 }

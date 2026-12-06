@@ -1,0 +1,90 @@
+package com.reloop.api.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * アイテムの取引情報
+ */
+@Entity
+@Table(name = "item_transaction")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class ItemTransaction {
+
+    /** 内部主キー */
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    /** 取引の公開 UID */
+    @Getter
+    private String uid;
+
+    /** 申請対象の出品 ID */
+    @Column(name = "listing_id")
+    private Long listingId;
+
+    /** 出品者の内部 ID */
+    @Column(name = "seller_id")
+    private Long sellerId;
+
+    /** 申請者の内部 ID */
+    @Column(name = "applicant_id")
+    private Long applicantId;
+
+    /** 交換品の出品 ID */
+    @Column(name = "offered_listing_id")
+    private Long offeredListingId;
+
+    /** 申請時点の取引種別 */
+    @Column(name = "trade_type")
+    private String tradeType;
+
+    /** 申請時点の受け渡し方法 */
+    @Column(name = "handover_method")
+    private String handoverMethod;
+
+    /** 申請時点の送料負担 */
+    @Column(name = "shipping_fee")
+    private String shippingFee;
+
+    /** 出品者へのメッセージ */
+    @Column(name = "application_message")
+    private String applicationMessage;
+
+    /** 取引の進行状態 */
+    @Getter
+    private String status;
+
+    /**
+     * 取引申請の作成
+     * 申請対象の取引条件を承認待ちの取引に保存する。
+     *
+     * @param uid 取引の公開 UID
+     * @param listing 申請対象の出品
+     * @param applicantId 申請者の内部 ID
+     * @param offeredListingId 交換品の出品 ID
+     * @param message 出品者へのメッセージ
+     */
+    public ItemTransaction(String uid, ItemListing listing, Long applicantId, Long offeredListingId,
+            String message) {
+
+        this.uid = uid;
+        this.listingId = listing.getId();
+        this.sellerId = listing.getSellerId();
+        this.applicantId = applicantId;
+        this.offeredListingId = offeredListingId;
+        this.tradeType = listing.getTradeType();
+        this.handoverMethod = listing.getHandoverMethod();
+        this.shippingFee = listing.getShippingFee();
+        this.applicationMessage = message;
+        this.status = "pending";
+    }
+}

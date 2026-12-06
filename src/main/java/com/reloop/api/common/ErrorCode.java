@@ -35,6 +35,12 @@ public enum ErrorCode {
     ITEM_LISTING_NOT_WITHDRAWABLE(HttpStatus.CONFLICT, "この出品は現在取り消せません。"),
     /** 再出品できない状態 */
     ITEM_LISTING_NOT_RELISTABLE(HttpStatus.CONFLICT, "この出品は現在再出品できません。"),
+    /** 重複した取引申請 */
+    ITEM_APPLICATION_ALREADY_EXISTS(HttpStatus.CONFLICT, "このアイテムには申し込み済みです。"),
+    /** 本人の出品への申請 */
+    ITEM_APPLICATION_OWN_LISTING(HttpStatus.FORBIDDEN, "自分の出品には申し込めません。"),
+    /** 申請に使用できない交換品 */
+    ITEM_APPLICATION_INVALID_OFFER(HttpStatus.BAD_REQUEST, "公開中の自分の出品から交換品を選択してください。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**
