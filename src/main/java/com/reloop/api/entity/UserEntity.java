@@ -1,5 +1,7 @@
 package com.reloop.api.entity;
 
+import java.time.OffsetDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -9,11 +11,13 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * ユーザーアカウント
  */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -55,4 +59,44 @@ public class UserEntity {
      */
     @Column(nullable = false, length = 32)
     private String status;
+
+    /**
+     * 公開する地域
+     */
+    @Column(length = 64)
+    private String area;
+
+    /**
+     * 自己紹介
+     */
+    @Column(length = 512)
+    private String bio;
+
+    /**
+     * プロフィール画像の URL
+     */
+    @Column(name = "avatar_url", length = 512)
+    private String avatarUrl;
+
+    /**
+     * 最終更新日時
+     */
+    @Column(name = "updated_at", nullable = false)
+    private OffsetDateTime updatedAt;
+
+    /**
+     * プロフィールの更新
+     * 公開プロフィールの基本情報と更新日時を反映する。
+     *
+     * @param name 表示名
+     * @param area 公開する地域
+     * @param bio 自己紹介
+     */
+    public void updateProfile(String name, String area, String bio) {
+
+        this.username = name;
+        this.area = area;
+        this.bio = bio;
+        this.updatedAt = OffsetDateTime.now();
+    }
 }
