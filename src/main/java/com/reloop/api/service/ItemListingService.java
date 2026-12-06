@@ -9,17 +9,20 @@ import java.util.UUID;
 import com.reloop.api.common.ApiException;
 import com.reloop.api.common.ErrorCode;
 import com.reloop.api.common.enums.ItemCategory;
+import com.reloop.api.common.enums.ItemListingStatus;
 import com.reloop.api.entity.ItemImage;
 import com.reloop.api.entity.ItemListing;
 import com.reloop.api.entity.UserEntity;
 import com.reloop.api.form.request.ItemListingRequest;
 import com.reloop.api.form.response.ItemListingResponse;
+import com.reloop.api.form.response.OwnedItemListingPageResponse;
 import com.reloop.api.repository.ItemImageRepository;
 import com.reloop.api.repository.ItemListingRepository;
 import com.reloop.api.repository.UserRepository;
 import com.reloop.api.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -49,6 +52,9 @@ public class ItemListingService {
 
     /** R2 オブジェクト保管 */
     private final R2ObjectStorage storage;
+
+    /** 自分の出品一覧のページサイズ */
+    private static final int PAGE_SIZE = 10;
 
     /** 登録できる画像枚数の上限 */
     private static final int MAX_IMAGES = 6;
@@ -82,11 +88,7 @@ public class ItemListingService {
     @Transactional
     public ItemListingResponse publish(ItemListingRequest request, List<MultipartFile> images) {
 
-        UserEntity seller = userRepository.findByFirebaseUid(currentUser.requireIdentity().uid())
-                .orElseThrow(() -> new ApiException(ErrorCode.ACCOUNT_NOT_REGISTERED));
-        if (!"ACTIVE".equals(seller.getStatus())) {
-            throw new ApiException(ErrorCode.ACCOUNT_UNAVAILABLE);
-        }
+        UserEntity seller = requireSeller();
 
         String uid = newUid();
         ItemListing listing = createListing(uid, seller, request);
@@ -100,6 +102,50 @@ public class ItemListingService {
         storeImages(uid, listing.getId(), contents);
 
         return new ItemListingResponse(uid);
+    }
+
+    /**
+     * 自分の出品一覧の取得
+     * ログイン中の出品者のアイテムを状態で絞り込み、10 件ずつ取得する。
+     *
+     * @param status 出品状態の絞り込み条件
+     * @param page ページ番号（1 始まり）
+     * @return 自分の出品一覧ページ
+     */
+    @Transactional(readOnly = true)
+    public OwnedItemListingPageResponse listMine(String status, int page) {
+
+        if (page < 1 || page - 1 > Integer.MAX_VALUE / PAGE_SIZE) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED);
+        }
+
+        ItemListingStatus filter = Arrays.stream(ItemListingStatus.values())
+                .filter(option -> option.getCode().equals(status))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED));
+        String selectedStatus = filter == ItemListingStatus.ALL ? null : filter.getCode();
+        var listings = listingRepository.findOwnedListings(
+                requireSeller().getId(), selectedStatus, PageRequest.of(page - 1, PAGE_SIZE));
+
+        return new OwnedItemListingPageResponse(listings.getContent(), page,
+                listings.getTotalPages(), listings.getTotalElements());
+    }
+
+    /**
+     * 出品者の確認
+     * 認証済みの利用可能なアカウントを取得する。
+     *
+     * @return ログイン中の出品者
+     */
+    private UserEntity requireSeller() {
+
+        UserEntity seller = userRepository.findByFirebaseUid(currentUser.requireIdentity().uid())
+                .orElseThrow(() -> new ApiException(ErrorCode.ACCOUNT_NOT_REGISTERED));
+        if (!"ACTIVE".equals(seller.getStatus())) {
+            throw new ApiException(ErrorCode.ACCOUNT_UNAVAILABLE);
+        }
+
+        return seller;
     }
 
     /**

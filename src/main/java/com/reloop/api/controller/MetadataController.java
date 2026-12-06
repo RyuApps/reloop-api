@@ -5,18 +5,22 @@ import java.util.List;
 
 import com.reloop.api.common.Result;
 import com.reloop.api.common.enums.ItemCategory;
+import com.reloop.api.common.enums.ItemListingStatus;
 import com.reloop.api.form.response.ItemCategoryResponse;
+import com.reloop.api.form.response.ItemListingStatusFilterResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "アイテム")
+@Tag(name = "メタデータ")
 @RestController
-public class ItemCategoryController {
+@RequestMapping("/api/metadata")
+public class MetadataController {
 
     @Operation(summary = "アイテムカテゴリー一覧", description = "アイテムの検索・出品に使うカテゴリーを表示順で返す。")
-    @GetMapping("/api/items/categories")
+    @GetMapping("/item-categories")
     public Result<List<ItemCategoryResponse>> listCategories() {
 
         List<ItemCategoryResponse> categories = Arrays.stream(ItemCategory.values())
@@ -24,5 +28,16 @@ public class ItemCategoryController {
                 .toList();
 
         return Result.success(categories);
+    }
+
+    @Operation(summary = "出品状態一覧", description = "出品一覧で使う状態の絞り込み選択肢を表示順で返す。")
+    @GetMapping("/listing-statuses")
+    public Result<List<ItemListingStatusFilterResponse>> listListingStatuses() {
+
+        List<ItemListingStatusFilterResponse> statuses = Arrays.stream(ItemListingStatus.values())
+                .map(status -> new ItemListingStatusFilterResponse(status.getCode(), status.getLabel()))
+                .toList();
+
+        return Result.success(statuses);
     }
 }

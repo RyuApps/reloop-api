@@ -1,5 +1,7 @@
 package com.reloop.api.entity;
 
+import java.time.OffsetDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -109,6 +111,18 @@ public class ItemListing {
      */
     @Column(name = "shipping_fee", length = 32)
     private String shippingFee;
+
+    /**
+     * 出品の公開状態
+     */
+    @Column(nullable = false, length = 32, insertable = false, updatable = false)
+    private String status;
+
+    /**
+     * 出品の公開日時
+     */
+    @Column(name = "published_at", nullable = false, insertable = false, updatable = false)
+    private OffsetDateTime publishedAt;
 
     /**
      * 出品情報の作成

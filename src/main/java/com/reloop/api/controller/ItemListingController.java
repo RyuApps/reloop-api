@@ -8,6 +8,7 @@ import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ItemListingRequest;
 import com.reloop.api.form.response.ItemListingResponse;
+import com.reloop.api.form.response.OwnedItemListingPageResponse;
 import com.reloop.api.service.ItemListingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -15,7 +16,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -29,6 +32,26 @@ public class ItemListingController {
      * 出品サービス
      */
     private final ItemListingService itemListingService;
+
+    @Operation(summary = "自分の出品一覧", description = "ログイン中のユーザーの出品を状態で絞り込み、メイン画像付きで新着順に10件ずつ返す。")
+    @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @ApiErrors({
+            ErrorCode.VALIDATION_FAILED,
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @GetMapping("/api/items/mine")
+    public Result<OwnedItemListingPageResponse> listMine(
+            @RequestParam(name = "status", defaultValue = "all") String status,
+            @RequestParam(name = "page", defaultValue = "1") int page) {
+
+        OwnedItemListingPageResponse response = itemListingService.listMine(status, page);
+
+        return Result.success(response);
+    }
 
     @Operation(summary = "アイテム出品", description = "ログイン中のユーザーのアイテムを画像とともに公開する。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
