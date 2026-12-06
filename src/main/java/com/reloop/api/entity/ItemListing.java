@@ -2,6 +2,7 @@ package com.reloop.api.entity;
 
 import java.time.OffsetDateTime;
 
+import com.reloop.api.common.enums.ItemListingStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -115,7 +116,7 @@ public class ItemListing {
     /**
      * 出品の公開状態
      */
-    @Column(nullable = false, length = 32, insertable = false, updatable = false)
+    @Column(nullable = false, length = 32, insertable = false)
     private String status;
 
     /**
@@ -201,6 +202,16 @@ public class ItemListing {
         this.handoverMunicipality = validated.handoverMunicipality;
         this.handoverDetails = validated.handoverDetails;
         this.shippingFee = validated.shippingFee;
+        this.updatedAt = OffsetDateTime.now();
+    }
+
+    /**
+     * 出品の取り消し
+     * 出品状態を取り消し済みに変更し、更新日時を記録する。
+     */
+    public void withdraw() {
+
+        this.status = ItemListingStatus.WITHDRAWN.getCode();
         this.updatedAt = OffsetDateTime.now();
     }
 }

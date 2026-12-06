@@ -125,4 +125,23 @@ public class ItemListingController {
 
         return Result.success(response);
     }
+
+    @Operation(summary = "出品取り消し", description = "ログイン中の出品者が公開中の出品を取り消し済みに変更する。")
+    @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.ITEM_LISTING_NOT_WITHDRAWABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @PostMapping("/mine/{uid}/withdraw")
+    public Result<ItemListingResponse> withdraw(@PathVariable("uid") String uid) {
+
+        ItemListingResponse response = itemListingService.withdraw(uid);
+
+        return Result.success(response);
+    }
 }

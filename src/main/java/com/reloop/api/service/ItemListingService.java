@@ -191,6 +191,28 @@ public class ItemListingService {
     }
 
     /**
+     * 出品の取り消し
+     * ログイン中の出品者が公開中の出品を取り消す。
+     *
+     * @param uid 出品の公開 UID
+     * @return 取り消した出品
+     */
+    @Transactional
+    public ItemListingResponse withdraw(String uid) {
+
+        ItemListing listing = listingRepository.findLockedByUidAndSellerId(uid, requireSeller().getId())
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        String status = listing.getStatus();
+        if (ItemListingStatus.PUBLISHED.getCode().equals(status)) {
+            listing.withdraw();
+        } else if (!ItemListingStatus.WITHDRAWN.getCode().equals(status)) {
+            throw new ApiException(ErrorCode.ITEM_LISTING_NOT_WITHDRAWABLE);
+        }
+
+        return new ItemListingResponse(uid);
+    }
+
+    /**
      * 編集可能状態の確認
      * 公開中の出品のみ編集を許可する。
      *
