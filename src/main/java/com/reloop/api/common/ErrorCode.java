@@ -53,6 +53,18 @@ public enum ErrorCode {
     ITEM_TRANSACTION_MEETING_REQUIRED(HttpStatus.CONFLICT, "受け渡しの予定を登録してください。"),
     /** 完了時に確保されていない出品 */
     ITEM_TRANSACTION_COMPLETION_UNAVAILABLE(HttpStatus.CONFLICT, "対象アイテムの状態が変わったため、取引を完了できません。"),
+    /** 待ち合わせ候補の入力不備 */
+    ITEM_TRANSACTION_CANDIDATES_INVALID(HttpStatus.BAD_REQUEST, "これからの候補日時を重複なく1〜3件と、待ち合わせ場所を入力してください。"),
+    /** 選択された候補日時が無効 */
+    ITEM_TRANSACTION_CANDIDATE_UNAVAILABLE(HttpStatus.CONFLICT, "選択した日時は確定できません。候補日時を確認してください。"),
+    /** 待ち合わせ日時の確定済み */
+    ITEM_TRANSACTION_MEETING_CONFIRMED(HttpStatus.CONFLICT, "受け渡し予定はすでに確定しています。"),
+    /** 配送申請の受取先が未入力 */
+    ITEM_APPLICATION_SHIPPING_ADDRESS_REQUIRED(HttpStatus.BAD_REQUEST, "配送先の住所を入力してください。"),
+    /** 配送操作の対象外 */
+    ITEM_TRANSACTION_SHIPMENT_UNAVAILABLE(HttpStatus.CONFLICT, "この取引では配送状況を更新できません。"),
+    /** 未発送の荷物 */
+    ITEM_TRANSACTION_NOT_SHIPPED(HttpStatus.CONFLICT, "発送が確認されてから受取を確認してください。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**

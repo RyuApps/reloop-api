@@ -1,6 +1,7 @@
 package com.reloop.api.service;
 
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 
@@ -11,13 +12,20 @@ import com.reloop.api.common.enums.ItemTransactionSection;
 import com.reloop.api.entity.ItemListing;
 import com.reloop.api.entity.ItemTransaction;
 import com.reloop.api.entity.TransactionMeeting;
+import com.reloop.api.entity.TransactionMeetingCandidate;
+import com.reloop.api.entity.TransactionShipment;
 import com.reloop.api.entity.UserEntity;
 import com.reloop.api.form.request.ItemTransactionMeetingRequest;
+import com.reloop.api.form.request.ItemTransactionStatusRequest;
+import com.reloop.api.form.response.ItemTransactionMeetingCandidateResponse;
 import com.reloop.api.form.response.ItemTransactionPageResponse;
 import com.reloop.api.form.response.ItemTransactionResponse;
+import com.reloop.api.form.response.ItemTransactionShipmentResponse;
 import com.reloop.api.repository.ItemListingRepository;
 import com.reloop.api.repository.ItemTransactionRepository;
+import com.reloop.api.repository.TransactionMeetingCandidateRepository;
 import com.reloop.api.repository.TransactionMeetingRepository;
+import com.reloop.api.repository.TransactionShipmentRepository;
 import com.reloop.api.repository.UserRepository;
 import com.reloop.api.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
@@ -38,8 +46,14 @@ public class ItemTransactionService {
     /** 出品情報リポジトリ */
     private final ItemListingRepository listingRepository;
 
+    /** 待ち合わせ候補リポジトリ */
+    private final TransactionMeetingCandidateRepository candidateRepository;
+
     /** 待ち合わせ情報リポジトリ */
     private final TransactionMeetingRepository meetingRepository;
+
+    /** 取引の配送リポジトリ */
+    private final TransactionShipmentRepository shipmentRepository;
 
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
@@ -93,15 +107,16 @@ public class ItemTransactionService {
      * 操作者と現在の状態を確認し、承認時には対象の出品を確保する。
      *
      * @param uid 取引の公開 UID
-     * @param nextStatus 更新後の申請状態
+     * @param request 更新後の申請状態と手渡しの候補日時
      * @return 更新後の取引詳細
      */
     @Transactional
-    public ItemTransactionResponse updateStatus(String uid, String nextStatus) {
+    public ItemTransactionResponse updateStatus(String uid, ItemTransactionStatusRequest request) {
 
         Long accountId = requireAccountId();
         ItemTransaction transaction = lockTransaction(accountId, uid);
 
+        String nextStatus = request.status();
         Long actorId = switch (nextStatus) {
             case "approved", "declined" -> transaction.getSellerId();
             case "withdrawn" -> transaction.getApplicantId();
@@ -116,12 +131,93 @@ public class ItemTransactionService {
 
         OffsetDateTime changedAt = OffsetDateTime.now();
         if ("approved".equals(nextStatus)) {
+            if ("in-person".equals(transaction.getHandoverMethod())) {
+                saveCandidates(transaction, request, changedAt);
+            }
             reserveListings(transaction, changedAt);
         }
         transaction.resolveApplication(nextStatus, changedAt);
 
         return transactionRepository.findParticipatingByUid(accountId, uid)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 待ち合わせ候補の取得
+     * 直接手渡し取引の当事者に出品者が提示した日時を返す。
+     *
+     * @param uid 取引の公開 UID
+     * @return 待ち合わせ候補
+     */
+    @Transactional(readOnly = true)
+    public List<ItemTransactionMeetingCandidateResponse> listMeetingCandidates(String uid) {
+
+        ItemTransaction transaction = transactionRepository.findParticipatingEntityByUid(requireAccountId(), uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        requireApprovedInPerson(transaction);
+
+        return candidateRepository.findByTransactionIdOrderByMeetingAt(transaction.getId()).stream()
+                .map(candidate -> new ItemTransactionMeetingCandidateResponse(
+                        candidate.getUid(), candidate.getMeetingAt(), candidate.getMeetingPlace()))
+                .toList();
+    }
+
+    /**
+     * 待ち合わせ日時の確定
+     * 申請者が有効な候補を選び、取引の予定として保存する。
+     *
+     * @param uid 取引の公開 UID
+     * @param candidateUid 選択した候補の公開 UID
+     * @return 確定後の取引詳細
+     */
+    @Transactional
+    public ItemTransactionResponse selectMeeting(String uid, String candidateUid) {
+
+        Long accountId = requireAccountId();
+        ItemTransaction transaction = lockTransaction(accountId, uid);
+        requireApprovedInPerson(transaction);
+        if (!accountId.equals(transaction.getApplicantId())) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_ACTION_FORBIDDEN);
+        }
+        if (meetingRepository.existsByTransactionId(transaction.getId())) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_MEETING_CONFIRMED);
+        }
+
+        TransactionMeetingCandidate candidate = candidateRepository
+                .findByTransactionIdAndUid(transaction.getId(), candidateUid)
+                .filter(option -> option.getMeetingAt().isAfter(OffsetDateTime.now()))
+                .orElseThrow(() -> new ApiException(ErrorCode.ITEM_TRANSACTION_CANDIDATE_UNAVAILABLE));
+        TransactionMeeting meeting = new TransactionMeeting(transaction.getId());
+        meeting.schedule(candidate.getMeetingAt(), candidate.getMeetingPlace());
+        meetingRepository.save(meeting);
+
+        return transactionRepository.findParticipatingByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 承認時の待ち合わせ候補の保存
+     * 将来の候補日時を重複なく登録し、全候補の待ち合わせ場所を保持する。
+     *
+     * @param transaction 承認対象の取引
+     * @param request 承認内容
+     * @param approvedAt 承認日時
+     */
+    private void saveCandidates(ItemTransaction transaction, ItemTransactionStatusRequest request,
+            OffsetDateTime approvedAt) {
+
+        List<OffsetDateTime> candidates = request.meetingCandidates();
+        String place = request.meetingPlace();
+        if (candidates == null || candidates.isEmpty() || candidates.size() > 3 || place == null || place.isBlank()
+                || candidates.stream().anyMatch(time -> time == null || !time.isAfter(approvedAt)
+                        || !time.equals(time.truncatedTo(ChronoUnit.MINUTES)))
+                || candidates.stream().map(OffsetDateTime::toInstant).distinct().count() != candidates.size()) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_CANDIDATES_INVALID);
+        }
+
+        candidateRepository.saveAll(candidates.stream()
+                .map(time -> new TransactionMeetingCandidate(transaction.getId(), time, place.strip()))
+                .toList());
     }
 
     /**
@@ -140,6 +236,9 @@ public class ItemTransactionService {
         requireApprovedInPerson(transaction);
 
         Long transactionId = transaction.getId();
+        if (candidateRepository.existsByTransactionId(transactionId)) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_HANDOVER_UNAVAILABLE);
+        }
         TransactionMeeting meeting = meetingRepository.findByTransactionId(transactionId)
                 .orElseGet(() -> new TransactionMeeting(transactionId));
         meeting.schedule(request.meetingAt(), request.meetingPlace().strip());
@@ -178,6 +277,109 @@ public class ItemTransactionService {
 
         return transactionRepository.findParticipatingByUid(accountId, uid)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 配送状況の取得
+     * 取引の当事者に発送と受取の日時を返す。
+     *
+     * @param uid 取引の公開 UID
+     * @return 取引の配送状況
+     */
+    @Transactional(readOnly = true)
+    public List<ItemTransactionShipmentResponse> listShipments(String uid) {
+
+        Long accountId = requireAccountId();
+        ItemTransaction transaction = transactionRepository.findParticipatingEntityByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+
+        return shipmentRepository.findByTransactionId(transaction.getId()).stream()
+                .map(shipment -> new ItemTransactionShipmentResponse(shipment.getUid(),
+                        accountId.equals(shipment.getSenderId()), shipment.getShippedAt(), shipment.getReceivedAt()))
+                .toList();
+    }
+
+    /**
+     * 発送確認
+     * 発送者が自分の荷物の発送日時を記録する。
+     *
+     * @param uid 取引の公開 UID
+     * @return 更新後の取引詳細
+     */
+    @Transactional
+    public ItemTransactionResponse markShipped(String uid) {
+
+        Long accountId = requireAccountId();
+        ItemTransaction transaction = lockTransaction(accountId, uid);
+        boolean seller = accountId.equals(transaction.getSellerId());
+        if (!seller && !"exchange".equals(transaction.getTradeType())) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_ACTION_FORBIDDEN);
+        }
+        requireShippingUpdate(transaction);
+
+        Long recipientId = seller ? transaction.getApplicantId() : transaction.getSellerId();
+        OffsetDateTime now = OffsetDateTime.now();
+        var found = shipmentRepository.findByTransactionIdAndSenderId(transaction.getId(), accountId);
+        if (found.isEmpty()) {
+            shipmentRepository.save(new TransactionShipment(transaction.getId(), accountId, recipientId, now));
+        } else if (found.get().getShippedAt() == null) {
+            found.get().markShipped(now);
+        }
+
+        return transactionRepository.findParticipatingByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 荷物の受取確認
+     * 受取人が相手の荷物を確認し、必要な受取が揃った場合は取引を完了する。
+     *
+     * @param uid 取引の公開 UID
+     * @return 更新後の取引詳細
+     */
+    @Transactional
+    public ItemTransactionResponse markReceived(String uid) {
+
+        Long accountId = requireAccountId();
+        ItemTransaction transaction = lockTransaction(accountId, uid);
+        boolean seller = accountId.equals(transaction.getSellerId());
+        boolean exchange = "exchange".equals(transaction.getTradeType());
+        if (seller && !exchange) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_ACTION_FORBIDDEN);
+        }
+        requireShippingUpdate(transaction);
+
+        Long senderId = seller ? transaction.getApplicantId() : transaction.getSellerId();
+        TransactionShipment shipment = shipmentRepository
+                .findByTransactionIdAndSenderId(transaction.getId(), senderId)
+                .filter(record -> record.getShippedAt() != null)
+                .orElseThrow(() -> new ApiException(ErrorCode.ITEM_TRANSACTION_NOT_SHIPPED));
+        if (shipment.getReceivedAt() == null) {
+            OffsetDateTime now = OffsetDateTime.now();
+            shipment.receive(now);
+            if (shipmentRepository.countByTransactionIdAndReceivedAtIsNotNull(transaction.getId())
+                    == (exchange ? 2 : 1)) {
+                lockListings(transaction, ItemListingStatus.RESERVED, ErrorCode.ITEM_TRANSACTION_COMPLETION_UNAVAILABLE)
+                        .forEach(listing -> listing.complete(now));
+                transaction.complete(now);
+            }
+        }
+
+        return transactionRepository.findParticipatingByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 配送操作の条件確認
+     * 配送を選んだ成立済み取引であることを確認する。
+     *
+     * @param transaction 対象取引
+     */
+    private void requireShippingUpdate(ItemTransaction transaction) {
+
+        if (!"shipping".equals(transaction.getHandoverMethod()) || !"approved".equals(transaction.getStatus())) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_SHIPMENT_UNAVAILABLE);
+        }
     }
 
     /**

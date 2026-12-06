@@ -24,11 +24,13 @@ import java.time.OffsetDateTime;
  * @param applicationMessage 申請メッセージ
  * @param meetingAt 待ち合わせ日時
  * @param meetingPlace 待ち合わせ場所
+ * @param applicantShippingAddress 閲覧が認められた申請者の受取先
  */
 public record ItemTransactionResponse(
         String uid, String status, OffsetDateTime createdAt, String direction,
         String partnerName, String partnerAvatarUrl, String itemUid, String itemTitle,
         String itemCategory, String itemArea, String itemStatus, String tradeType,
         String coverUrl, String offeredItemTitle, String handoverMethod, String shippingFee,
-        String applicationMessage, OffsetDateTime meetingAt, String meetingPlace) {
+        String applicationMessage, OffsetDateTime meetingAt, String meetingPlace,
+        String applicantShippingAddress) {
 }

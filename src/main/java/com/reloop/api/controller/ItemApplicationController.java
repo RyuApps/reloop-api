@@ -58,6 +58,7 @@ public class ItemApplicationController {
             ErrorCode.RESOURCE_NOT_FOUND,
             ErrorCode.ITEM_APPLICATION_OWN_LISTING,
             ErrorCode.ITEM_APPLICATION_INVALID_OFFER,
+            ErrorCode.ITEM_APPLICATION_SHIPPING_ADDRESS_REQUIRED,
             ErrorCode.ITEM_APPLICATION_ALREADY_EXISTS,
             ErrorCode.INTERNAL_ERROR
     })

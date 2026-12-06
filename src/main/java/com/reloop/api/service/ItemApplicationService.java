@@ -106,10 +106,18 @@ public class ItemApplicationService {
                     .orElseThrow(() -> new ApiException(ErrorCode.ITEM_APPLICATION_INVALID_OFFER));
         }
 
+        String shippingAddress = null;
+        if ("shipping".equals(listing.getHandoverMethod())) {
+            if (request.shippingAddress() == null || request.shippingAddress().isBlank()) {
+                throw new ApiException(ErrorCode.ITEM_APPLICATION_SHIPPING_ADDRESS_REQUIRED);
+            }
+            shippingAddress = request.shippingAddress().strip();
+        }
+
         String message = request.message() == null || request.message().isBlank() ? null : request.message().strip();
         String uid = UUID.randomUUID().toString().replace("-", "").substring(0, UID_LENGTH);
         ItemTransaction transaction = transactionRepository.save(
-                new ItemTransaction(uid, listing, applicantId, offeredListingId, message));
+                new ItemTransaction(uid, listing, applicantId, offeredListingId, message, shippingAddress));
 
         return new ItemApplicationResponse(transaction.getUid(), transaction.getStatus());
     }

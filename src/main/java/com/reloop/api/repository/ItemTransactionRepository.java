@@ -58,7 +58,7 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
      * @param pageable ページ条件
      * @return 参加取引のページ
      */
-    @Query(value = PARTICIPANT_PROJECTION + "CAST(NULL AS string), CAST(NULL AS OffsetDateTime), CAST(NULL AS string)) " + TRANSACTION_JOINS + PARTICIPANTS + SECTION
+    @Query(value = PARTICIPANT_PROJECTION + "CAST(NULL AS string), CAST(NULL AS OffsetDateTime), CAST(NULL AS string), CAST(NULL AS string)) " + TRANSACTION_JOINS + PARTICIPANTS + SECTION
             + "ORDER BY trade.createdAt DESC, trade.id DESC",
             countQuery = "SELECT COUNT(trade) FROM ItemTransaction trade " + PARTICIPANTS + SECTION)
     Page<ItemTransactionResponse> findParticipating(
@@ -73,8 +73,12 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
      * @param uid 取引の公開 UID
      * @return 参加取引の詳細
      */
-    @Query(PARTICIPANT_PROJECTION + "trade.applicationMessage, meeting.meetingAt, meeting.meetingPlace) "
-            + TRANSACTION_JOINS + """
+    @Query(PARTICIPANT_PROJECTION + """
+                trade.applicationMessage, meeting.meetingAt, meeting.meetingPlace,
+                CASE WHEN trade.handoverMethod = 'shipping'
+                    AND (trade.applicantId = :viewer OR trade.status IN ('approved', 'completed'))
+                    THEN trade.applicantShippingAddress ELSE NULL END)
+            """ + TRANSACTION_JOINS + """
             LEFT JOIN TransactionMeeting meeting ON meeting.transactionId = trade.id
                 AND trade.status IN ('approved', 'completed', 'cancelled') AND trade.handoverMethod = 'in-person'
             """ + PARTICIPANTS + "AND trade.uid = :uid")
@@ -103,4 +107,15 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT trade FROM ItemTransaction trade " + PARTICIPANTS + "AND trade.uid = :uid")
     Optional<ItemTransaction> findLockedParticipatingByUid(@Param("viewer") Long viewer, @Param("uid") String uid);
+
+    /**
+     * 参加取引の取得
+     * 当事者の取引情報を候補日時の閲覧に使用する。
+     *
+     * @param viewer 閲覧者の内部 ID
+     * @param uid 取引の公開 UID
+     * @return 閲覧可能な取引
+     */
+    @Query("SELECT trade FROM ItemTransaction trade " + PARTICIPANTS + "AND trade.uid = :uid")
+    Optional<ItemTransaction> findParticipatingEntityByUid(@Param("viewer") Long viewer, @Param("uid") String uid);
 }

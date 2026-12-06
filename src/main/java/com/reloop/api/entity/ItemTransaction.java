@@ -52,6 +52,7 @@ public class ItemTransaction {
 
     /** 申請時点の取引種別 */
     @Column(name = "trade_type")
+    @Getter
     private String tradeType;
 
     /** 申請時点の受け渡し方法 */
@@ -66,6 +67,10 @@ public class ItemTransaction {
     /** 出品者へのメッセージ */
     @Column(name = "application_message")
     private String applicationMessage;
+
+    /** 配送申請時の申請者の受取先 */
+    @Column(name = "applicant_shipping_address", length = 512)
+    private String applicantShippingAddress;
 
     /** 申請日時 */
     @Column(name = "created_at", insertable = false, updatable = false)
@@ -96,9 +101,10 @@ public class ItemTransaction {
      * @param applicantId 申請者の内部 ID
      * @param offeredListingId 交換品の出品 ID
      * @param message 出品者へのメッセージ
+     * @param applicantShippingAddress 申請者の受取先
      */
     public ItemTransaction(String uid, ItemListing listing, Long applicantId, Long offeredListingId,
-            String message) {
+            String message, String applicantShippingAddress) {
 
         this.uid = uid;
         this.listingId = listing.getId();
@@ -109,6 +115,7 @@ public class ItemTransaction {
         this.handoverMethod = listing.getHandoverMethod();
         this.shippingFee = listing.getShippingFee();
         this.applicationMessage = message;
+        this.applicantShippingAddress = applicantShippingAddress;
         this.status = "pending";
     }
 
