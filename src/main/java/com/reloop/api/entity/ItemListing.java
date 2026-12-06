@@ -237,4 +237,16 @@ public class ItemListing {
         this.status = ItemListingStatus.RESERVED.getCode();
         this.updatedAt = reservedAt;
     }
+
+    /**
+     * 出品の取引完了
+     * 取引完了に変更し、更新日時を記録する。
+     *
+     * @param completedAt 完了日時
+     */
+    public void complete(OffsetDateTime completedAt) {
+
+        this.status = ItemListingStatus.COMPLETED.getCode();
+        this.updatedAt = completedAt;
+    }
 }

@@ -47,6 +47,12 @@ public enum ErrorCode {
     ITEM_TRANSACTION_STATUS_CONFLICT(HttpStatus.CONFLICT, "申請状況が更新されています。"),
     /** 取引に使用できない出品 */
     ITEM_TRANSACTION_LISTING_UNAVAILABLE(HttpStatus.CONFLICT, "対象のアイテムまたは交換品が公開されていないため、承認できません。"),
+    /** 直接手渡しの操作対象外 */
+    ITEM_TRANSACTION_HANDOVER_UNAVAILABLE(HttpStatus.CONFLICT, "この取引では直接手渡しの操作ができません。"),
+    /** 手渡しの予定が未登録 */
+    ITEM_TRANSACTION_MEETING_REQUIRED(HttpStatus.CONFLICT, "受け渡しの予定を登録してください。"),
+    /** 完了時に確保されていない出品 */
+    ITEM_TRANSACTION_COMPLETION_UNAVAILABLE(HttpStatus.CONFLICT, "対象アイテムの状態が変わったため、取引を完了できません。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**

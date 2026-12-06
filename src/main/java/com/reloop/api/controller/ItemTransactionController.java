@@ -4,6 +4,7 @@ import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
+import com.reloop.api.form.request.ItemTransactionMeetingRequest;
 import com.reloop.api.form.request.ItemTransactionStatusRequest;
 import com.reloop.api.form.response.ItemTransactionPageResponse;
 import com.reloop.api.form.response.ItemTransactionResponse;
@@ -85,6 +86,47 @@ public class ItemTransactionController {
             @PathVariable("uid") String uid, @Valid @RequestBody ItemTransactionStatusRequest request) {
 
         ItemTransactionResponse response = itemTransactionService.updateStatus(uid, request.status());
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "手渡し予定保存", description = "当事者が直接手渡しの日時と場所を登録または更新する。")
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.VALIDATION_FAILED,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.ITEM_TRANSACTION_HANDOVER_UNAVAILABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @PutMapping("/{uid}/meeting")
+    public Result<ItemTransactionResponse> saveMeeting(@PathVariable("uid") String uid,
+            @Valid @RequestBody ItemTransactionMeetingRequest request) {
+
+        ItemTransactionResponse response = itemTransactionService.saveMeeting(uid, request);
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "手渡し完了確認", description = "申請者が直接手渡しの完了を確認する。")
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.ITEM_TRANSACTION_ACTION_FORBIDDEN,
+            ErrorCode.ITEM_TRANSACTION_HANDOVER_UNAVAILABLE,
+            ErrorCode.ITEM_TRANSACTION_MEETING_REQUIRED,
+            ErrorCode.ITEM_TRANSACTION_COMPLETION_UNAVAILABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @PutMapping("/{uid}/handover-completion")
+    public Result<ItemTransactionResponse> completeHandover(@PathVariable("uid") String uid) {
+
+        ItemTransactionResponse response = itemTransactionService.completeHandover(uid);
 
         return Result.success(response);
     }

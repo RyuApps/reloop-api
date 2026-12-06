@@ -10,11 +10,14 @@ import com.reloop.api.common.enums.ItemListingStatus;
 import com.reloop.api.common.enums.ItemTransactionSection;
 import com.reloop.api.entity.ItemListing;
 import com.reloop.api.entity.ItemTransaction;
+import com.reloop.api.entity.TransactionMeeting;
 import com.reloop.api.entity.UserEntity;
+import com.reloop.api.form.request.ItemTransactionMeetingRequest;
 import com.reloop.api.form.response.ItemTransactionPageResponse;
 import com.reloop.api.form.response.ItemTransactionResponse;
 import com.reloop.api.repository.ItemListingRepository;
 import com.reloop.api.repository.ItemTransactionRepository;
+import com.reloop.api.repository.TransactionMeetingRepository;
 import com.reloop.api.repository.UserRepository;
 import com.reloop.api.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,9 @@ public class ItemTransactionService {
 
     /** 出品情報リポジトリ */
     private final ItemListingRepository listingRepository;
+
+    /** 待ち合わせ情報リポジトリ */
+    private final TransactionMeetingRepository meetingRepository;
 
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
@@ -94,8 +100,7 @@ public class ItemTransactionService {
     public ItemTransactionResponse updateStatus(String uid, String nextStatus) {
 
         Long accountId = requireAccountId();
-        ItemTransaction transaction = transactionRepository.findLockedParticipatingByUid(accountId, uid)
-                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        ItemTransaction transaction = lockTransaction(accountId, uid);
 
         Long actorId = switch (nextStatus) {
             case "approved", "declined" -> transaction.getSellerId();
@@ -120,24 +125,123 @@ public class ItemTransactionService {
     }
 
     /**
+     * 手渡しの予定の保存
+     * 成立した直接手渡し取引の日時と場所を更新する。
+     *
+     * @param uid 取引の公開 UID
+     * @param request 待ち合わせ予定
+     * @return 更新後の取引詳細
+     */
+    @Transactional
+    public ItemTransactionResponse saveMeeting(String uid, ItemTransactionMeetingRequest request) {
+
+        Long accountId = requireAccountId();
+        ItemTransaction transaction = lockTransaction(accountId, uid);
+        requireApprovedInPerson(transaction);
+
+        Long transactionId = transaction.getId();
+        TransactionMeeting meeting = meetingRepository.findByTransactionId(transactionId)
+                .orElseGet(() -> new TransactionMeeting(transactionId));
+        meeting.schedule(request.meetingAt(), request.meetingPlace().strip());
+        meetingRepository.save(meeting);
+
+        return transactionRepository.findParticipatingByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 直接手渡し取引の完了
+     * 申請者の完了確認を受け、確保済みの全出品と取引を同時に完了する。
+     *
+     * @param uid 取引の公開 UID
+     * @return 完了後の取引詳細
+     */
+    @Transactional
+    public ItemTransactionResponse completeHandover(String uid) {
+
+        Long accountId = requireAccountId();
+        ItemTransaction transaction = lockTransaction(accountId, uid);
+        if (!accountId.equals(transaction.getApplicantId())) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_ACTION_FORBIDDEN);
+        }
+        if (!"completed".equals(transaction.getStatus()) || !"in-person".equals(transaction.getHandoverMethod())) {
+            requireApprovedInPerson(transaction);
+            if (!meetingRepository.existsByTransactionId(transaction.getId())) {
+                throw new ApiException(ErrorCode.ITEM_TRANSACTION_MEETING_REQUIRED);
+            }
+
+            OffsetDateTime completedAt = OffsetDateTime.now();
+            lockListings(transaction, ItemListingStatus.RESERVED, ErrorCode.ITEM_TRANSACTION_COMPLETION_UNAVAILABLE)
+                    .forEach(listing -> listing.complete(completedAt));
+            transaction.complete(completedAt);
+        }
+
+        return transactionRepository.findParticipatingByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 参加取引のロック
+     * 状態や予定を同じ取引に対して順番に更新する。
+     *
+     * @param accountId 操作者の内部 ID
+     * @param uid 取引の公開 UID
+     * @return 更新対象の取引
+     */
+    private ItemTransaction lockTransaction(Long accountId, String uid) {
+
+        return transactionRepository.findLockedParticipatingByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 直接手渡しの操作条件の確認
+     * 承認済みで直接手渡しを選んだ取引に限定する。
+     *
+     * @param transaction 操作対象の取引
+     */
+    private void requireApprovedInPerson(ItemTransaction transaction) {
+
+        if (!"approved".equals(transaction.getStatus()) || !"in-person".equals(transaction.getHandoverMethod())) {
+            throw new ApiException(ErrorCode.ITEM_TRANSACTION_HANDOVER_UNAVAILABLE);
+        }
+    }
+
+    /**
      * 取引対象の出品の確保
-     * 関係する全出品の公開状態をロック中に確認し、取引中に更新する。
+     * 関係する全出品の公開状態を確認し、取引中に更新する。
      *
      * @param transaction 承認対象の取引
      * @param changedAt 更新日時
      */
     private void reserveListings(ItemTransaction transaction, OffsetDateTime changedAt) {
 
+        lockListings(transaction, ItemListingStatus.PUBLISHED, ErrorCode.ITEM_TRANSACTION_LISTING_UNAVAILABLE)
+                .forEach(listing -> listing.reserve(changedAt));
+    }
+
+    /**
+     * 取引対象の出品のロック
+     * 関係する全出品が操作に必要な状態であることを確認する。
+     *
+     * @param transaction 操作対象の取引
+     * @param expectedStatus 出品に必要な状態
+     * @param errorCode 状態が一致しない場合のエラー
+     * @return 更新対象の出品
+     */
+    private List<ItemListing> lockListings(ItemTransaction transaction, ItemListingStatus expectedStatus,
+            ErrorCode errorCode) {
+
         Long offeredListingId = transaction.getOfferedListingId();
         List<Long> ids = offeredListingId == null ? List.of(transaction.getListingId())
                 : List.of(transaction.getListingId(), offeredListingId);
-        List<ItemListing> listings = listingRepository.findLockedForApproval(ids);
+        List<ItemListing> listings = listingRepository.findLockedForTransaction(ids);
         if (listings.size() != ids.size() || listings.stream().anyMatch(
-                listing -> !ItemListingStatus.PUBLISHED.getCode().equals(listing.getStatus()))) {
-            throw new ApiException(ErrorCode.ITEM_TRANSACTION_LISTING_UNAVAILABLE);
+                listing -> !expectedStatus.getCode().equals(listing.getStatus()))) {
+            throw new ApiException(errorCode);
         }
 
-        listings.forEach(listing -> listing.reserve(changedAt));
+        return listings;
     }
 
     /**

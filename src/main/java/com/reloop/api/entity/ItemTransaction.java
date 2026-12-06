@@ -23,6 +23,7 @@ public class ItemTransaction {
     /** 内部主キー */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Getter
     private Long id;
 
     /** 取引の公開 UID */
@@ -55,6 +56,7 @@ public class ItemTransaction {
 
     /** 申請時点の受け渡し方法 */
     @Column(name = "handover_method")
+    @Getter
     private String handoverMethod;
 
     /** 申請時点の送料負担 */
@@ -126,5 +128,18 @@ public class ItemTransaction {
         } else {
             this.closedAt = changedAt;
         }
+    }
+
+    /**
+     * 取引の完了
+     * 承認日時を保持したまま完了日時を記録する。
+     *
+     * @param completedAt 完了日時
+     */
+    public void complete(OffsetDateTime completedAt) {
+
+        this.status = "completed";
+        this.closedAt = completedAt;
+        this.updatedAt = completedAt;
     }
 }

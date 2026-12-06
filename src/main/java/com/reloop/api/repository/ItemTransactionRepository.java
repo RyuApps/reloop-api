@@ -58,7 +58,7 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
      * @param pageable ページ条件
      * @return 参加取引のページ
      */
-    @Query(value = PARTICIPANT_PROJECTION + "CAST(NULL AS string)) " + TRANSACTION_JOINS + PARTICIPANTS + SECTION
+    @Query(value = PARTICIPANT_PROJECTION + "CAST(NULL AS string), CAST(NULL AS OffsetDateTime), CAST(NULL AS string)) " + TRANSACTION_JOINS + PARTICIPANTS + SECTION
             + "ORDER BY trade.createdAt DESC, trade.id DESC",
             countQuery = "SELECT COUNT(trade) FROM ItemTransaction trade " + PARTICIPANTS + SECTION)
     Page<ItemTransactionResponse> findParticipating(
@@ -73,8 +73,11 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
      * @param uid 取引の公開 UID
      * @return 参加取引の詳細
      */
-    @Query(PARTICIPANT_PROJECTION + "trade.applicationMessage) " + TRANSACTION_JOINS + PARTICIPANTS
-            + "AND trade.uid = :uid")
+    @Query(PARTICIPANT_PROJECTION + "trade.applicationMessage, meeting.meetingAt, meeting.meetingPlace) "
+            + TRANSACTION_JOINS + """
+            LEFT JOIN TransactionMeeting meeting ON meeting.transactionId = trade.id
+                AND trade.status IN ('approved', 'completed', 'cancelled') AND trade.handoverMethod = 'in-person'
+            """ + PARTICIPANTS + "AND trade.uid = :uid")
     Optional<ItemTransactionResponse> findParticipatingByUid(
             @Param("viewer") Long viewer, @Param("uid") String uid);
 

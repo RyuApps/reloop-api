@@ -22,11 +22,13 @@ import java.time.OffsetDateTime;
  * @param handoverMethod 申請時点の受け渡し方法
  * @param shippingFee 申請時点の送料負担
  * @param applicationMessage 申請メッセージ
+ * @param meetingAt 待ち合わせ日時
+ * @param meetingPlace 待ち合わせ場所
  */
 public record ItemTransactionResponse(
         String uid, String status, OffsetDateTime createdAt, String direction,
         String partnerName, String partnerAvatarUrl, String itemUid, String itemTitle,
         String itemCategory, String itemArea, String itemStatus, String tradeType,
         String coverUrl, String offeredItemTitle, String handoverMethod, String shippingFee,
-        String applicationMessage) {
+        String applicationMessage, OffsetDateTime meetingAt, String meetingPlace) {
 }
