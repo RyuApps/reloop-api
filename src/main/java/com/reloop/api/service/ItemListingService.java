@@ -21,6 +21,7 @@ import com.reloop.api.form.request.ItemListingRequest;
 import com.reloop.api.form.request.ItemListingUpdateRequest;
 import com.reloop.api.form.response.ItemListingEditResponse;
 import com.reloop.api.form.response.ItemListingImageResponse;
+import com.reloop.api.form.response.ItemListingRelistResponse;
 import com.reloop.api.form.response.ItemListingResponse;
 import com.reloop.api.form.response.OwnedItemListingPageResponse;
 import com.reloop.api.repository.ItemImageRepository;
@@ -210,6 +211,36 @@ public class ItemListingService {
         }
 
         return new ItemListingResponse(uid);
+    }
+
+    /**
+     * アイテムの再出品
+     * ログイン中の出品者が取り消し済みのアイテムを再公開する。
+     *
+     * @param uid 出品の公開 UID
+     * @return 再出品したアイテム
+     */
+    @Transactional
+    public ItemListingRelistResponse relist(String uid) {
+
+        ItemListing listing = listingRepository.findLockedByUidAndSellerId(uid, requireSeller().getId())
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        String status = listing.getStatus();
+        boolean withdrawn = ItemListingStatus.WITHDRAWN.getCode().equals(status);
+        if (!withdrawn && !ItemListingStatus.PUBLISHED.getCode().equals(status)) {
+            throw new ApiException(ErrorCode.ITEM_LISTING_NOT_RELISTABLE);
+        }
+
+        List<ItemListingImageResponse> images = imageRepository.findTop2ByListingIdOrderBySortOrder(listing.getId())
+                .stream().map(image -> new ItemListingImageResponse(image.getUid(), image.getImageUrl())).toList();
+        if (withdrawn) {
+            if (images.isEmpty()) {
+                throw new ApiException(ErrorCode.ITEM_LISTING_NOT_RELISTABLE);
+            }
+            listing.relist();
+        }
+
+        return new ItemListingRelistResponse(uid, listing.getTitle(), images);
     }
 
     /**

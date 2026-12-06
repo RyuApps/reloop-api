@@ -33,6 +33,8 @@ public enum ErrorCode {
     ITEM_LISTING_EDIT_CONFLICT(HttpStatus.CONFLICT, "出品内容が更新されています。再読み込みしてから編集してください。"),
     /** 出品を取り消せない状態 */
     ITEM_LISTING_NOT_WITHDRAWABLE(HttpStatus.CONFLICT, "この出品は現在取り消せません。"),
+    /** 再出品できない状態 */
+    ITEM_LISTING_NOT_RELISTABLE(HttpStatus.CONFLICT, "この出品は現在再出品できません。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**

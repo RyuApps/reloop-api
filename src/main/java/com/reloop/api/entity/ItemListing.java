@@ -122,7 +122,7 @@ public class ItemListing {
     /**
      * 出品の公開日時
      */
-    @Column(name = "published_at", nullable = false, insertable = false, updatable = false)
+    @Column(name = "published_at", nullable = false, insertable = false)
     private OffsetDateTime publishedAt;
 
     /**
@@ -213,5 +213,16 @@ public class ItemListing {
 
         this.status = ItemListingStatus.WITHDRAWN.getCode();
         this.updatedAt = OffsetDateTime.now();
+    }
+
+    /**
+     * アイテムの再出品
+     * 出品を再公開し、公開日時と更新日時を更新する。
+     */
+    public void relist() {
+
+        this.status = ItemListingStatus.PUBLISHED.getCode();
+        this.publishedAt = OffsetDateTime.now();
+        this.updatedAt = this.publishedAt;
     }
 }

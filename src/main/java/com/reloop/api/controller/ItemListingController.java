@@ -9,6 +9,7 @@ import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ItemListingRequest;
 import com.reloop.api.form.request.ItemListingUpdateRequest;
 import com.reloop.api.form.response.ItemListingEditResponse;
+import com.reloop.api.form.response.ItemListingRelistResponse;
 import com.reloop.api.form.response.ItemListingResponse;
 import com.reloop.api.form.response.OwnedItemListingPageResponse;
 import com.reloop.api.service.ItemListingService;
@@ -141,6 +142,25 @@ public class ItemListingController {
     public Result<ItemListingResponse> withdraw(@PathVariable("uid") String uid) {
 
         ItemListingResponse response = itemListingService.withdraw(uid);
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "アイテム再出品", description = "ログイン中の出品者が取り消し済みの出品を再公開する。")
+    @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.ITEM_LISTING_NOT_RELISTABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @PostMapping("/mine/{uid}/relist")
+    public Result<ItemListingRelistResponse> relist(@PathVariable("uid") String uid) {
+
+        ItemListingRelistResponse response = itemListingService.relist(uid);
 
         return Result.success(response);
     }
