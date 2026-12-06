@@ -20,10 +20,16 @@
     <properties>
         <java.version>17</java.version>
         <firebase-admin.version>9.2.0</firebase-admin.version>
+        <aws-sdk.version>2.25.0</aws-sdk.version>
         <knife4j.version>4.5.0</knife4j.version>
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>${aws-sdk.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

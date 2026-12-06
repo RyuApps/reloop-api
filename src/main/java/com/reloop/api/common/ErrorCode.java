@@ -19,6 +19,10 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "対応していない HTTP メソッドです。"),
     AUTH_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "認証サービスに接続できません。"),
     REGISTRATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "ユーザーを登録できませんでした。"),
+    /** 不正なプロフィール画像 */
+    AVATAR_INVALID(HttpStatus.BAD_REQUEST, "プロフィール画像を確認してください。"),
+    /** プロフィール画像の保管障害 */
+    AVATAR_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "プロフィール画像を保存できませんでした。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**

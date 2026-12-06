@@ -1,5 +1,7 @@
 package com.reloop.api.service;
 
+import java.util.Optional;
+
 import com.reloop.api.common.ApiException;
 import com.reloop.api.common.ErrorCode;
 import com.reloop.api.entity.UserEntity;
@@ -10,6 +12,7 @@ import com.reloop.api.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * プロフィールサービス
@@ -27,6 +30,11 @@ public class ProfileService {
      * ユーザーリポジトリ
      */
     private final UserRepository userRepository;
+
+    /**
+     * プロフィール画像の保管
+     */
+    private final AvatarStorage avatarStorage;
 
     /**
      * プロフィールの取得
@@ -64,6 +72,23 @@ public class ProfileService {
     }
 
     /**
+     * プロフィール画像の更新
+     * 認証済みアカウントの画像を保存し、公開プロフィールを返す。
+     *
+     * @param image 切り抜き済みの画像
+     * @return 更新後のプロフィール
+     */
+    @Transactional
+    public ProfileResponse updateAvatar(MultipartFile image) {
+
+        String firebaseUid = currentUser.requireIdentity().uid();
+        UserEntity account = requireActiveAccount(userRepository.findLockedByFirebaseUid(firebaseUid));
+        account.updateAvatar(avatarStorage.replace(account.getUid(), account.getAvatarUrl(), image));
+
+        return toResponse(account);
+    }
+
+    /**
      * 利用可能なアカウントの取得
      * 認証情報に対応する登録済みアカウントの利用状態を確認する。
      *
@@ -71,8 +96,20 @@ public class ProfileService {
      */
     private UserEntity requireAccount() {
 
-        UserEntity account = userRepository.findByFirebaseUid(currentUser.requireIdentity().uid())
-                .orElseThrow(() -> new ApiException(ErrorCode.ACCOUNT_NOT_REGISTERED));
+        String firebaseUid = currentUser.requireIdentity().uid();
+        return requireActiveAccount(userRepository.findByFirebaseUid(firebaseUid));
+    }
+
+    /**
+     * アカウント状態の確認
+     * 未登録または利用停止中のアカウントを除外する。
+     *
+     * @param found 照会結果
+     * @return 利用可能なアカウント
+     */
+    private UserEntity requireActiveAccount(Optional<UserEntity> found) {
+
+        UserEntity account = found.orElseThrow(() -> new ApiException(ErrorCode.ACCOUNT_NOT_REGISTERED));
 
         if (!"ACTIVE".equals(account.getStatus())) {
             throw new ApiException(ErrorCode.ACCOUNT_UNAVAILABLE);

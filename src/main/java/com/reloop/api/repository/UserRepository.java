@@ -3,7 +3,9 @@ package com.reloop.api.repository;
 import java.util.Optional;
 
 import com.reloop.api.entity.UserEntity;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,6 +24,16 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
      * @return 該当するユーザー。未登録の場合は空。
      */
     Optional<UserEntity> findByFirebaseUid(String firebaseUid);
+
+    /**
+     * 画像更新用のユーザー検索
+     * 同じアカウントの画像更新を直列化するために行をロックする。
+     *
+     * @param firebaseUid Firebase Authentication のユーザー識別子
+     * @return 該当するユーザー。未登録の場合は空。
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<UserEntity> findLockedByFirebaseUid(String firebaseUid);
 
     /**
      * ユーザー登録

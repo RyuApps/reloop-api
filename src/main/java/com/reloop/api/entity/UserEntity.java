@@ -79,6 +79,12 @@ public class UserEntity {
     private String avatarUrl;
 
     /**
+     * プロフィール画像の更新日時
+     */
+    @Column(name = "avatar_updated_at")
+    private OffsetDateTime avatarUpdatedAt;
+
+    /**
      * 最終更新日時
      */
     @Column(name = "updated_at", nullable = false)
@@ -98,5 +104,18 @@ public class UserEntity {
         this.area = area;
         this.bio = bio;
         this.updatedAt = OffsetDateTime.now();
+    }
+
+    /**
+     * プロフィール画像の更新
+     * 画像の公開 URL と更新日時を反映する。
+     *
+     * @param url プロフィール画像の URL
+     */
+    public void updateAvatar(String url) {
+
+        this.avatarUrl = url;
+        this.avatarUpdatedAt = OffsetDateTime.now();
+        this.updatedAt = this.avatarUpdatedAt;
     }
 }
