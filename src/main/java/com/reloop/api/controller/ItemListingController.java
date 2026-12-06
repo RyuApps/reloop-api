@@ -20,11 +20,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "アイテム")
 @RestController
+@RequestMapping("/api/items")
 @RequiredArgsConstructor
 public class ItemListingController {
 
@@ -43,7 +45,7 @@ public class ItemListingController {
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
-    @GetMapping("/api/items/mine")
+    @GetMapping("/mine")
     public Result<OwnedItemListingPageResponse> listMine(
             @RequestParam(name = "status", defaultValue = "all") String status,
             @RequestParam(name = "page", defaultValue = "1") int page) {
@@ -65,7 +67,7 @@ public class ItemListingController {
             ErrorCode.ITEM_IMAGE_STORAGE_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
-    @PostMapping(path = "/api/items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<ItemListingResponse> publish(
             @Valid @RequestPart("listing") ItemListingRequest request,
             @RequestPart("images") List<MultipartFile> images) {

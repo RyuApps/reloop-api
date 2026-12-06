@@ -15,10 +15,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "認証")
 @RestController
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
@@ -39,7 +41,7 @@ public class AuthController {
             ErrorCode.INTERNAL_ERROR
     })
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
-    @PostMapping("/api/auth/register")
+    @PostMapping("/register")
     public Result<AuthResponse> register(@Valid @RequestBody AuthRequest request) {
 
         AuthResponse response = authService.register(request.username());
@@ -58,7 +60,7 @@ public class AuthController {
             ErrorCode.INTERNAL_ERROR
     })
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
-    @GetMapping("/api/auth/me")
+    @GetMapping("/me")
     public Result<AuthResponse> currentAccount() {
 
         AuthResponse response = authService.currentAccount();
