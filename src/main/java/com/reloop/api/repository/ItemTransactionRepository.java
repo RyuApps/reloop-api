@@ -22,7 +22,7 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
     String PARTICIPANT_PROJECTION = """
             SELECT new com.reloop.api.form.response.ItemTransactionResponse(
                 trade.uid, trade.status, trade.createdAt, CASE WHEN trade.sellerId = :viewer THEN 'incoming' ELSE 'outgoing' END,
-                partner.username, partner.avatarUrl, listing.uid, listing.title, listing.category, listing.area,
+                partner.uid, partner.username, partner.avatarUrl, listing.uid, listing.title, listing.category, listing.area,
                 listing.status, trade.tradeType, image.imageUrl, offered.title, trade.handoverMethod, trade.shippingFee,
             """;
 
@@ -118,4 +118,20 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
      */
     @Query("SELECT trade FROM ItemTransaction trade " + PARTICIPANTS + "AND trade.uid = :uid")
     Optional<ItemTransaction> findParticipatingEntityByUid(@Param("viewer") Long viewer, @Param("uid") String uid);
+
+    /**
+     * 会話を開ける取引の取得
+     * 二人の間で成立した取引のうち、最も新しい記録を取得する。
+     *
+     * @param viewer 閲覧者の内部 ID
+     * @param partner 相手の内部 ID
+     * @return 新しい取引の内部 ID
+     */
+    @Query("""
+            SELECT MAX(trade.id) FROM ItemTransaction trade
+            WHERE ((trade.sellerId = :viewer AND trade.applicantId = :partner)
+                OR (trade.applicantId = :viewer AND trade.sellerId = :partner))
+                AND trade.status IN ('approved', 'completed', 'cancelled')
+            """)
+    Optional<Long> findMessageTransactionId(@Param("viewer") Long viewer, @Param("partner") Long partner);
 }

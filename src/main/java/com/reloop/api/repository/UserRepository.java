@@ -26,6 +26,15 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByFirebaseUid(String firebaseUid);
 
     /**
+     * 公開 UID によるユーザー取得
+     * 会話相手を公開 UID で照会する。
+     *
+     * @param uid ユーザーの公開 UID
+     * @return 指定されたユーザー
+     */
+    Optional<UserEntity> findByUid(String uid);
+
+    /**
      * 画像更新用のユーザー検索
      * 同じアカウントの画像更新を直列化するために行をロックする。
      *

@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
  * @param status 取引状態
  * @param createdAt 申請日時
  * @param direction 閲覧者から見た申請の方向
+ * @param partnerUid 取引相手の公開 UID
  * @param partnerName 取引相手の表示名
  * @param partnerAvatarUrl 取引相手のプロフィール画像
  * @param itemUid 対象出品の公開 UID
@@ -28,7 +29,7 @@ import java.time.OffsetDateTime;
  */
 public record ItemTransactionResponse(
         String uid, String status, OffsetDateTime createdAt, String direction,
-        String partnerName, String partnerAvatarUrl, String itemUid, String itemTitle,
+        String partnerUid, String partnerName, String partnerAvatarUrl, String itemUid, String itemTitle,
         String itemCategory, String itemArea, String itemStatus, String tradeType,
         String coverUrl, String offeredItemTitle, String handoverMethod, String shippingFee,
         String applicationMessage, OffsetDateTime meetingAt, String meetingPlace,

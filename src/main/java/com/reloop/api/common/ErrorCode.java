@@ -65,6 +65,8 @@ public enum ErrorCode {
     ITEM_TRANSACTION_SHIPMENT_UNAVAILABLE(HttpStatus.CONFLICT, "この取引では配送状況を更新できません。"),
     /** 未発送の荷物 */
     ITEM_TRANSACTION_NOT_SHIPPED(HttpStatus.CONFLICT, "発送が確認されてから受取を確認してください。"),
+    /** 会話相手へメッセージを送信できない状態 */
+    TRANSACTION_MESSAGE_SEND_UNAVAILABLE(HttpStatus.CONFLICT, "この相手にはメッセージを送信できません。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**
