@@ -2,9 +2,13 @@ package com.reloop.api.service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.reloop.api.common.ApiException;
 import com.reloop.api.common.ErrorCode;
@@ -14,6 +18,9 @@ import com.reloop.api.entity.ItemImage;
 import com.reloop.api.entity.ItemListing;
 import com.reloop.api.entity.UserEntity;
 import com.reloop.api.form.request.ItemListingRequest;
+import com.reloop.api.form.request.ItemListingUpdateRequest;
+import com.reloop.api.form.response.ItemListingEditResponse;
+import com.reloop.api.form.response.ItemListingImageResponse;
 import com.reloop.api.form.response.ItemListingResponse;
 import com.reloop.api.form.response.OwnedItemListingPageResponse;
 import com.reloop.api.repository.ItemImageRepository;
@@ -67,6 +74,9 @@ public class ItemListingService {
 
     /** 公開 UID の長さ */
     private static final int UID_LENGTH = 16;
+
+    /** 新規画像を表す更新用識別子 */
+    private static final String NEW_IMAGE = "new";
 
     /** アイテムの状態コード */
     private static final Set<String> CONDITIONS = Set.of("new", "like-new", "good", "fair", "poor");
@@ -129,6 +139,129 @@ public class ItemListingService {
 
         return new OwnedItemListingPageResponse(listings.getContent(), page,
                 listings.getTotalPages(), listings.getTotalElements());
+    }
+
+    /**
+     * 編集内容の取得
+     * ログイン中の出品者が編集できるアイテムと画像を取得する。
+     *
+     * @param uid 出品の公開 UID
+     * @return 編集画面の初期値
+     */
+    @Transactional(readOnly = true)
+    public ItemListingEditResponse getEditable(String uid) {
+
+        ItemListing listing = listingRepository.findByUidAndSellerId(uid, requireSeller().getId())
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        requireEditable(listing);
+        List<ItemListingImageResponse> images = imageRepository.findByListingIdOrderBySortOrder(listing.getId())
+                .stream().map(image -> new ItemListingImageResponse(image.getUid(), image.getImageUrl())).toList();
+
+        return new ItemListingEditResponse(listing.getTitle(), listing.getCategory(), listing.getCondition(),
+                listing.getDescription(), listing.getTradeType(), listing.getExchangePreference(),
+                listing.getHandoverMethod(), listing.getHandoverPrefecture(), listing.getHandoverMunicipality(),
+                listing.getHandoverDetails(), listing.getShippingFee(), listing.getUpdatedAt(), images);
+    }
+
+    /**
+     * 出品内容の更新
+     * 出品者と公開状態を確認し、入力内容と画像を更新する。
+     *
+     * @param uid 出品の公開 UID
+     * @param request 更新する出品内容
+     * @param newImages 追加する画像
+     * @return 更新結果
+     */
+    @Transactional
+    public ItemListingResponse update(String uid, ItemListingUpdateRequest request, List<MultipartFile> newImages) {
+
+        UserEntity seller = requireSeller();
+        ItemListing listing = listingRepository.findLockedByUidAndSellerId(uid, seller.getId())
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+        requireEditable(listing);
+        if (!listing.getUpdatedAt().isEqual(request.updatedAt())) {
+            throw new ApiException(ErrorCode.ITEM_LISTING_EDIT_CONFLICT);
+        }
+        ItemListing validated = createListing(uid, seller, request.listing());
+        List<MultipartFile> files = newImages == null ? List.of() : newImages;
+        updateImages(listing, request.imageOrder(), files);
+        listing.updateDetails(validated);
+
+        return new ItemListingResponse(uid);
+    }
+
+    /**
+     * 編集可能状態の確認
+     * 公開中の出品のみ編集を許可する。
+     *
+     * @param listing 対象の出品
+     */
+    private void requireEditable(ItemListing listing) {
+
+        if (!ItemListingStatus.PUBLISHED.getCode().equals(listing.getStatus())) {
+            throw new ApiException(ErrorCode.ITEM_LISTING_NOT_EDITABLE);
+        }
+    }
+
+    /**
+     * 出品画像の更新
+     * 既存画像の所有を確認し、画像の追加・削除・並べ替えを反映する。
+     *
+     * @param listing 対象の出品
+     * @param imageOrder 更新後の画像順
+     * @param newImages 追加する画像
+     */
+    private void updateImages(ItemListing listing, List<String> imageOrder, List<MultipartFile> newImages) {
+
+        List<ItemImage> current = imageRepository.findByListingIdOrderBySortOrder(listing.getId());
+        Map<String, ItemImage> imagesByUid = current.stream()
+                .collect(Collectors.toMap(ItemImage::getUid, Function.identity()));
+        Set<String> retained = new HashSet<>();
+        int newCount = 0;
+        for (String uid : imageOrder) {
+            if (NEW_IMAGE.equals(uid)) {
+                newCount++;
+            } else if (!imagesByUid.containsKey(uid) || !retained.add(uid)) {
+                throw new ApiException(ErrorCode.ITEM_IMAGE_INVALID);
+            }
+        }
+        if (imageOrder.isEmpty() || imageOrder.size() > MAX_IMAGES || newCount != newImages.size()) {
+            throw new ApiException(ErrorCode.ITEM_IMAGE_INVALID);
+        }
+        if (imageOrder.equals(current.stream().map(ItemImage::getUid).toList())) {
+            return;
+        }
+
+        List<byte[]> contents = newImages.stream()
+                .map(image -> JpegImages.normalize(image, MAX_IMAGE_EDGE, false, ErrorCode.ITEM_IMAGE_INVALID))
+                .toList();
+        List<ItemImage> removed = current.stream().filter(image -> !retained.contains(image.getUid())).toList();
+        imageRepository.deleteAll(removed);
+        int temporaryOrder = current.stream().mapToInt(ItemImage::getSortOrder).max().orElse(0) + MAX_IMAGES;
+        for (ItemImage image : current) {
+            if (retained.contains(image.getUid())) {
+                image.moveTo(temporaryOrder++);
+            }
+        }
+        // 一意制約に抵触しないよう、既存の表示順を空けてから新しい順序を設定する。
+        imageRepository.flush();
+
+        String prefix = "reloop/items/" + listing.getUid() + "/";
+        List<String> removedKeys = removed.stream()
+                .filter(image -> storage.url(prefix + image.getUid() + ".jpg").equals(image.getImageUrl()))
+                .map(image -> prefix + image.getUid() + ".jpg")
+                .toList();
+        List<String> attemptedKeys = new ArrayList<>();
+        registerImageCleanup(attemptedKeys, removedKeys);
+        int contentIndex = 0;
+        for (int order = 0; order < imageOrder.size(); order++) {
+            String uid = imageOrder.get(order);
+            if (NEW_IMAGE.equals(uid)) {
+                uploadImage(listing.getUid(), listing.getId(), order, contents.get(contentIndex++), attemptedKeys);
+            } else {
+                imagesByUid.get(uid).moveTo(order);
+            }
+        }
     }
 
     /**
@@ -204,34 +337,62 @@ public class ItemListingService {
     private void storeImages(String uid, Long listingId, List<byte[]> contents) {
 
         List<String> attemptedKeys = new ArrayList<>();
+        registerImageCleanup(attemptedKeys, List.of());
+        for (int order = 0; order < contents.size(); order++) {
+            uploadImage(uid, listingId, order, contents.get(order), attemptedKeys);
+        }
+    }
+
+    /**
+     * 出品画像のアップロード
+     * 新しい画像を保存し、表示順とともに出品へ紐付ける。
+     *
+     * @param uid 出品の公開 UID
+     * @param listingId 出品の内部 ID
+     * @param order 画像の表示順
+     * @param content JPEG 画像
+     * @param attemptedKeys 書き込みを試みたオブジェクトキー
+     */
+    private void uploadImage(String uid, Long listingId, int order, byte[] content, List<String> attemptedKeys) {
+
+        String imageUid = newUid();
+        String key = "reloop/items/" + uid + "/" + imageUid + ".jpg";
+        attemptedKeys.add(key);
+        try {
+            storage.putJpeg(key, content);
+        } catch (SdkException exception) {
+            log.warn("出品画像の保存に失敗した。", exception);
+            throw new ApiException(ErrorCode.ITEM_IMAGE_STORAGE_UNAVAILABLE);
+        }
+        imageRepository.save(new ItemImage(imageUid, listingId, storage.url(key), order));
+    }
+
+    /**
+     * 画像の後処理の登録
+     * データベースの保存結果が確定した時点で不要な画像を削除する。
+     *
+     * @param attemptedKeys 新規に書き込んだ画像
+     * @param removedKeys 更新前の不要な画像
+     */
+    private void registerImageCleanup(List<String> attemptedKeys, List<String> removedKeys) {
+
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             /**
-             * 取り消された出品画像の削除
-             * ロールバック時に書き込みを試みた画像を削除する。
+             * 不要な出品画像の削除
+             * コミット時は旧画像、ロールバック時は新規画像を削除する。
              *
              * @param status トランザクションの完了状態
              */
             @Override
             public void afterCompletion(int status) {
 
-                if (status == STATUS_ROLLED_BACK) {
+                if (status == STATUS_COMMITTED) {
+                    removedKeys.forEach(storage::delete);
+                } else if (status == STATUS_ROLLED_BACK) {
                     attemptedKeys.forEach(storage::delete);
                 }
             }
         });
-
-        for (int order = 0; order < contents.size(); order++) {
-            String imageUid = newUid();
-            String key = "reloop/items/" + uid + "/" + imageUid + ".jpg";
-            attemptedKeys.add(key);
-            try {
-                storage.putJpeg(key, contents.get(order));
-            } catch (SdkException exception) {
-                log.warn("出品画像の保存に失敗した。", exception);
-                throw new ApiException(ErrorCode.ITEM_IMAGE_STORAGE_UNAVAILABLE);
-            }
-            imageRepository.save(new ItemImage(imageUid, listingId, storage.url(key), order));
-        }
     }
 
     /**

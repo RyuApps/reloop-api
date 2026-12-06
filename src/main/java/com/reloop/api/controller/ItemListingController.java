@@ -7,6 +7,8 @@ import com.reloop.api.common.ErrorCode;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ItemListingRequest;
+import com.reloop.api.form.request.ItemListingUpdateRequest;
+import com.reloop.api.form.response.ItemListingEditResponse;
 import com.reloop.api.form.response.ItemListingResponse;
 import com.reloop.api.form.response.OwnedItemListingPageResponse;
 import com.reloop.api.service.ItemListingService;
@@ -17,10 +19,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -73,6 +77,51 @@ public class ItemListingController {
             @RequestPart("images") List<MultipartFile> images) {
 
         ItemListingResponse response = itemListingService.publish(request, images);
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "出品編集内容の取得", description = "ログイン中の出品者に編集対象の出品内容と画像を返す。")
+    @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.ITEM_LISTING_NOT_EDITABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @GetMapping("/mine/{uid}")
+    public Result<ItemListingEditResponse> getEditable(@PathVariable("uid") String uid) {
+
+        ItemListingEditResponse response = itemListingService.getEditable(uid);
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "出品内容更新", description = "出品内容と画像の追加・削除・表示順を反映する。")
+    @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @ApiErrors({
+            ErrorCode.VALIDATION_FAILED,
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.ITEM_LISTING_NOT_EDITABLE,
+            ErrorCode.ITEM_LISTING_EDIT_CONFLICT,
+            ErrorCode.ITEM_IMAGE_INVALID,
+            ErrorCode.ITEM_IMAGE_STORAGE_UNAVAILABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @PutMapping(path = "/mine/{uid}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<ItemListingResponse> update(
+            @PathVariable("uid") String uid,
+            @Valid @RequestPart("update") ItemListingUpdateRequest request,
+            @RequestPart(name = "images", required = false) List<MultipartFile> images) {
+
+        ItemListingResponse response = itemListingService.update(uid, request, images);
 
         return Result.success(response);
     }

@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
  */
 @Entity
 @Table(name = "item_listing")
+@Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ItemListing {
 
@@ -25,7 +26,6 @@ public class ItemListing {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Getter
     private Long id;
 
     /**
@@ -125,6 +125,12 @@ public class ItemListing {
     private OffsetDateTime publishedAt;
 
     /**
+     * 出品内容の最終更新日時
+     */
+    @Column(name = "updated_at", insertable = false)
+    private OffsetDateTime updatedAt;
+
+    /**
      * 出品情報の作成
      * 登録する項目を保持する。
      *
@@ -173,5 +179,28 @@ public class ItemListing {
         this.handoverMunicipality = handoverMunicipality;
         this.handoverDetails = handoverDetails;
         this.shippingFee = shippingFee;
+    }
+
+    /**
+     * 出品内容の更新
+     * 検証済みの公開項目と更新日時を反映する。
+     *
+     * @param validated 検証済みの出品内容
+     */
+    public void updateDetails(ItemListing validated) {
+
+        this.title = validated.title;
+        this.category = validated.category;
+        this.condition = validated.condition;
+        this.description = validated.description;
+        this.area = validated.area;
+        this.tradeType = validated.tradeType;
+        this.exchangePreference = validated.exchangePreference;
+        this.handoverMethod = validated.handoverMethod;
+        this.handoverPrefecture = validated.handoverPrefecture;
+        this.handoverMunicipality = validated.handoverMunicipality;
+        this.handoverDetails = validated.handoverDetails;
+        this.shippingFee = validated.shippingFee;
+        this.updatedAt = OffsetDateTime.now();
     }
 }

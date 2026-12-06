@@ -27,6 +27,10 @@ public enum ErrorCode {
     ITEM_IMAGE_INVALID(HttpStatus.BAD_REQUEST, "出品画像を確認してください。"),
     /** 出品画像の保管障害 */
     ITEM_IMAGE_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "出品画像を保存できませんでした。"),
+    /** 出品が編集できない状態 */
+    ITEM_LISTING_NOT_EDITABLE(HttpStatus.CONFLICT, "この出品は現在編集できません。"),
+    /** 出品の同時更新 */
+    ITEM_LISTING_EDIT_CONFLICT(HttpStatus.CONFLICT, "出品内容が更新されています。再読み込みしてから編集してください。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**
