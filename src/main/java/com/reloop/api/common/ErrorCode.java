@@ -1,0 +1,33 @@
+package com.reloop.api.common;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+/**
+ * 業務 API が公開するエラー種別と既定のメッセージ。
+ */
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+    VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "入力内容をご確認ください。"),
+    EMAIL_REQUIRED(HttpStatus.BAD_REQUEST, "メールアドレスを取得できませんでした。"),
+    AUTHENTICATION_FAILED(HttpStatus.UNAUTHORIZED, "認証情報が無効です。"),
+    ACCOUNT_UNAVAILABLE(HttpStatus.FORBIDDEN, "このアカウントは利用できません。"),
+    ACCOUNT_NOT_REGISTERED(HttpStatus.NOT_FOUND, "ReLoop のアカウントが登録されていません。"),
+    RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "リクエスト先が存在しません。"),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "対応していない HTTP メソッドです。"),
+    AUTH_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "認証サービスに接続できません。"),
+    REGISTRATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "ユーザーを登録できませんでした。"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
+
+    /**
+     * HTTP ステータス
+     */
+    private final HttpStatus status;
+
+    /**
+     * 既定の公開メッセージ
+     */
+    private final String message;
+}
