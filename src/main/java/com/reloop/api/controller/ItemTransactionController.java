@@ -4,15 +4,19 @@ import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
+import com.reloop.api.form.request.ItemTransactionStatusRequest;
 import com.reloop.api.form.response.ItemTransactionPageResponse;
 import com.reloop.api.form.response.ItemTransactionResponse;
 import com.reloop.api.service.ItemTransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -59,6 +63,28 @@ public class ItemTransactionController {
     public Result<ItemTransactionResponse> getDetail(@PathVariable("uid") String uid) {
 
         ItemTransactionResponse response = itemTransactionService.getDetail(uid);
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "取引申請状態更新", description = "取引申請を承認、拒否または撤回する。")
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.VALIDATION_FAILED,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.ITEM_TRANSACTION_ACTION_FORBIDDEN,
+            ErrorCode.ITEM_TRANSACTION_STATUS_CONFLICT,
+            ErrorCode.ITEM_TRANSACTION_LISTING_UNAVAILABLE,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @PutMapping("/{uid}/status")
+    public Result<ItemTransactionResponse> updateStatus(
+            @PathVariable("uid") String uid, @Valid @RequestBody ItemTransactionStatusRequest request) {
+
+        ItemTransactionResponse response = itemTransactionService.updateStatus(uid, request.status());
 
         return Result.success(response);
     }

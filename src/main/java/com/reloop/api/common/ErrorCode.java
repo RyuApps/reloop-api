@@ -41,6 +41,12 @@ public enum ErrorCode {
     ITEM_APPLICATION_OWN_LISTING(HttpStatus.FORBIDDEN, "自分の出品には申し込めません。"),
     /** 申請に使用できない交換品 */
     ITEM_APPLICATION_INVALID_OFFER(HttpStatus.BAD_REQUEST, "公開中の自分の出品から交換品を選択してください。"),
+    /** 申請操作の権限不足 */
+    ITEM_TRANSACTION_ACTION_FORBIDDEN(HttpStatus.FORBIDDEN, "この操作を行う権限がありません。"),
+    /** 更新済みの申請 */
+    ITEM_TRANSACTION_STATUS_CONFLICT(HttpStatus.CONFLICT, "申請状況が更新されています。"),
+    /** 取引に使用できない出品 */
+    ITEM_TRANSACTION_LISTING_UNAVAILABLE(HttpStatus.CONFLICT, "対象のアイテムまたは交換品が公開されていないため、承認できません。"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "処理中にエラーが発生しました。");
 
     /**

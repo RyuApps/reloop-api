@@ -225,4 +225,16 @@ public class ItemListing {
         this.publishedAt = OffsetDateTime.now();
         this.updatedAt = this.publishedAt;
     }
+
+    /**
+     * 成立した取引の出品確保
+     * 取引中に変更し、更新日時を記録する。
+     *
+     * @param reservedAt 確保日時
+     */
+    public void reserve(OffsetDateTime reservedAt) {
+
+        this.status = ItemListingStatus.RESERVED.getCode();
+        this.updatedAt = reservedAt;
+    }
 }

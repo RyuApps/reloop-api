@@ -5,9 +5,11 @@ import java.util.Optional;
 
 import com.reloop.api.entity.ItemTransaction;
 import com.reloop.api.form.response.ItemTransactionResponse;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -86,4 +88,16 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
      * @return 取引が存在する場合は true
      */
     boolean existsByListingIdAndApplicantIdAndStatusIn(Long listingId, Long applicantId, Collection<String> statuses);
+
+    /**
+     * 参加取引のロック
+     * 同じ申請の状態を複数の操作が同時に更新することを防ぐ。
+     *
+     * @param viewer 閲覧者の内部 ID
+     * @param uid 取引の公開 UID
+     * @return 更新対象の参加取引
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT trade FROM ItemTransaction trade " + PARTICIPANTS + "AND trade.uid = :uid")
+    Optional<ItemTransaction> findLockedParticipatingByUid(@Param("viewer") Long viewer, @Param("uid") String uid);
 }

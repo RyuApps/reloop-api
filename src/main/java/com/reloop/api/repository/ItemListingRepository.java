@@ -158,4 +158,15 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT listing FROM ItemListing listing WHERE listing.uid IN :uids ORDER BY listing.id")
     List<ItemListing> findLockedForApplication(@Param("uids") List<String> uids);
+
+    /**
+     * 承認対象の出品のロック
+     * 申請時と同じ内部 ID 順で更新対象をロックする。
+     *
+     * @param ids 申請対象と交換品の内部 ID
+     * @return ロックした出品
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT listing FROM ItemListing listing WHERE listing.id IN :ids ORDER BY listing.id")
+    List<ItemListing> findLockedForApproval(@Param("ids") List<Long> ids);
 }

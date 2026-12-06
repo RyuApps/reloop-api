@@ -31,18 +31,22 @@ public class ItemTransaction {
 
     /** 申請対象の出品 ID */
     @Column(name = "listing_id")
+    @Getter
     private Long listingId;
 
     /** 出品者の内部 ID */
     @Column(name = "seller_id")
+    @Getter
     private Long sellerId;
 
     /** 申請者の内部 ID */
     @Column(name = "applicant_id")
+    @Getter
     private Long applicantId;
 
     /** 交換品の出品 ID */
     @Column(name = "offered_listing_id")
+    @Getter
     private Long offeredListingId;
 
     /** 申請時点の取引種別 */
@@ -64,6 +68,18 @@ public class ItemTransaction {
     /** 申請日時 */
     @Column(name = "created_at", insertable = false, updatable = false)
     private OffsetDateTime createdAt;
+
+    /** 申請の承認日時 */
+    @Column(name = "approved_at")
+    private OffsetDateTime approvedAt;
+
+    /** 取引または申請の終了日時 */
+    @Column(name = "closed_at")
+    private OffsetDateTime closedAt;
+
+    /** レコードの更新日時 */
+    @Column(name = "updated_at", insertable = false)
+    private OffsetDateTime updatedAt;
 
     /** 取引の進行状態 */
     @Getter
@@ -92,5 +108,23 @@ public class ItemTransaction {
         this.shippingFee = listing.getShippingFee();
         this.applicationMessage = message;
         this.status = "pending";
+    }
+
+    /**
+     * 申請状態の更新
+     * 承認または終了した日時を状態と一緒に記録する。
+     *
+     * @param nextStatus 更新後の申請状態
+     * @param changedAt 更新日時
+     */
+    public void resolveApplication(String nextStatus, OffsetDateTime changedAt) {
+
+        this.status = nextStatus;
+        this.updatedAt = changedAt;
+        if ("approved".equals(nextStatus)) {
+            this.approvedAt = changedAt;
+        } else {
+            this.closedAt = changedAt;
+        }
     }
 }
