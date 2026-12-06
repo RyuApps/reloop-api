@@ -58,6 +58,9 @@ public class ItemTransactionService {
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
 
+    /** 受信者のお知らせサービス */
+    private final NotificationService notificationService;
+
     /** 認証済みユーザー情報 */
     private final CurrentUser currentUser;
 
@@ -137,6 +140,14 @@ public class ItemTransactionService {
             reserveListings(transaction, changedAt);
         }
         transaction.resolveApplication(nextStatus, changedAt);
+        switch (nextStatus) {
+            case "approved" -> notificationService.notifyTransaction(transaction.getApplicantId(), transaction.getId(),
+                    "申請が承認されました", null);
+            case "declined" -> notificationService.notifyTransaction(transaction.getApplicantId(), transaction.getId(),
+                    "申請が承認されませんでした", null);
+            case "withdrawn" -> notificationService.notifyTransaction(transaction.getSellerId(), transaction.getId(),
+                    "申請が取り消されました", null);
+        }
 
         return transactionRepository.findParticipatingByUid(accountId, uid)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
@@ -190,6 +201,8 @@ public class ItemTransactionService {
         TransactionMeeting meeting = new TransactionMeeting(transaction.getId());
         meeting.schedule(candidate.getMeetingAt(), candidate.getMeetingPlace());
         meetingRepository.save(meeting);
+        notificationService.notifyTransaction(transaction.getSellerId(), transaction.getId(),
+                "受け渡しの予定が確定しました", null);
 
         return transactionRepository.findParticipatingByUid(accountId, uid)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
@@ -273,6 +286,8 @@ public class ItemTransactionService {
             lockListings(transaction, ItemListingStatus.RESERVED, ErrorCode.ITEM_TRANSACTION_COMPLETION_UNAVAILABLE)
                     .forEach(listing -> listing.complete(completedAt));
             transaction.complete(completedAt);
+            notificationService.notifyTransaction(transaction.getSellerId(), transaction.getId(),
+                    "取引が完了しました", null);
         }
 
         return transactionRepository.findParticipatingByUid(accountId, uid)
@@ -320,10 +335,14 @@ public class ItemTransactionService {
         Long recipientId = seller ? transaction.getApplicantId() : transaction.getSellerId();
         OffsetDateTime now = OffsetDateTime.now();
         var found = shipmentRepository.findByTransactionIdAndSenderId(transaction.getId(), accountId);
-        if (found.isEmpty()) {
-            shipmentRepository.save(new TransactionShipment(transaction.getId(), accountId, recipientId, now));
-        } else if (found.get().getShippedAt() == null) {
-            found.get().markShipped(now);
+        if (found.isEmpty() || found.get().getShippedAt() == null) {
+            if (found.isEmpty()) {
+                shipmentRepository.save(new TransactionShipment(transaction.getId(), accountId, recipientId, now));
+            } else {
+                found.get().markShipped(now);
+            }
+            notificationService.notifyTransaction(recipientId, transaction.getId(), "アイテムが発送されました",
+                    null);
         }
 
         return transactionRepository.findParticipatingByUid(accountId, uid)
@@ -362,6 +381,11 @@ public class ItemTransactionService {
                 lockListings(transaction, ItemListingStatus.RESERVED, ErrorCode.ITEM_TRANSACTION_COMPLETION_UNAVAILABLE)
                         .forEach(listing -> listing.complete(now));
                 transaction.complete(now);
+                notificationService.notifyTransaction(senderId, transaction.getId(), "取引が完了しました",
+                        null);
+            } else {
+                notificationService.notifyTransaction(senderId, transaction.getId(), "アイテムの受け取りが確認されました",
+                        null);
             }
         }
 

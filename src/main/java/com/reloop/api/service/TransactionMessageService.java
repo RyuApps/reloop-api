@@ -33,6 +33,9 @@ public class TransactionMessageService {
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
 
+    /** 受信者のお知らせサービス */
+    private final NotificationService notificationService;
+
     /** 認証済みユーザー情報 */
     private final CurrentUser currentUser;
 
@@ -86,6 +89,8 @@ public class TransactionMessageService {
         }
 
         TransactionMessage message = messageRepository.save(new TransactionMessage(transactionId, accountId, text.strip()));
+
+        notificationService.notifyMessage(partner.getId(), message.getId());
 
         return toResponse(message, accountId);
     }

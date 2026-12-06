@@ -36,6 +36,9 @@ public class ItemApplicationService {
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
 
+    /** 受信者のお知らせサービス */
+    private final NotificationService notificationService;
+
     /** 認証済みユーザー情報 */
     private final CurrentUser currentUser;
 
@@ -54,7 +57,7 @@ public class ItemApplicationService {
     @Transactional(readOnly = true)
     public List<ItemApplicationOfferResponse> listOffers() {
 
-        return listingRepository.findApplicationOffers(requireAccountId(), ItemListingStatus.PUBLISHED.getCode());
+        return listingRepository.findApplicationOffers(requireAccount().getId(), ItemListingStatus.PUBLISHED.getCode());
     }
 
     /**
@@ -68,7 +71,8 @@ public class ItemApplicationService {
     @Transactional
     public ItemApplicationResponse apply(String listingUid, ItemApplicationRequest request) {
 
-        Long applicantId = requireAccountId();
+        UserEntity applicant = requireAccount();
+        Long applicantId = applicant.getId();
         String offeredUid = request.offeredItemUid();
         boolean hasOffer = offeredUid != null && !offeredUid.isBlank();
         List<ItemListing> lockedListings = listingRepository.findLockedForApplication(
@@ -119,6 +123,12 @@ public class ItemApplicationService {
         ItemTransaction transaction = transactionRepository.save(
                 new ItemTransaction(uid, listing, applicantId, offeredListingId, message, shippingAddress));
 
+        String tradeLabel = exchange ? "物々交換" : "無償譲渡";
+        String description = "%sさんから %s の申し込みがありました。"
+                .formatted(applicant.getUsername(), tradeLabel);
+        notificationService.notifyTransaction(listing.getSellerId(), transaction.getId(),
+                "取引の申請が届きました", description);
+
         return new ItemApplicationResponse(transaction.getUid(), transaction.getStatus());
     }
 
@@ -126,9 +136,9 @@ public class ItemApplicationService {
      * 利用可能なアカウントの取得
      * 認証情報に対応する有効な申請者の内部 ID を返す。
      *
-     * @return 申請者の内部 ID
+     * @return 利用可能な申請者
      */
-    private Long requireAccountId() {
+    private UserEntity requireAccount() {
 
         UserEntity account = userRepository.findByFirebaseUid(currentUser.requireIdentity().uid())
                 .orElseThrow(() -> new ApiException(ErrorCode.ACCOUNT_NOT_REGISTERED));
@@ -136,6 +146,6 @@ public class ItemApplicationService {
             throw new ApiException(ErrorCode.ACCOUNT_UNAVAILABLE);
         }
 
-        return account.getId();
+        return account;
     }
 }
