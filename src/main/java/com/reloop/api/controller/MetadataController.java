@@ -6,8 +6,10 @@ import java.util.List;
 import com.reloop.api.common.Result;
 import com.reloop.api.common.enums.ItemCategory;
 import com.reloop.api.common.enums.ItemListingStatus;
+import com.reloop.api.common.enums.ItemTransactionSection;
 import com.reloop.api.form.response.ItemCategoryResponse;
 import com.reloop.api.form.response.ItemListingStatusFilterResponse;
+import com.reloop.api.form.response.ItemTransactionSectionResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,5 +41,16 @@ public class MetadataController {
                 .toList();
 
         return Result.success(statuses);
+    }
+
+    @Operation(summary = "取引一覧区分取得", description = "取引一覧で使う絞り込み選択肢を表示順で返す。")
+    @GetMapping("/transaction-sections")
+    public Result<List<ItemTransactionSectionResponse>> listTransactionSections() {
+
+        List<ItemTransactionSectionResponse> sections = Arrays.stream(ItemTransactionSection.values())
+                .map(section -> new ItemTransactionSectionResponse(section.getCode(), section.getLabel()))
+                .toList();
+
+        return Result.success(sections);
     }
 }

@@ -1,14 +1,80 @@
 package com.reloop.api.repository;
 
 import java.util.Collection;
+import java.util.Optional;
 
 import com.reloop.api.entity.ItemTransaction;
+import com.reloop.api.form.response.ItemTransactionResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
  * 取引情報リポジトリ
  */
 public interface ItemTransactionRepository extends JpaRepository<ItemTransaction, Long> {
+
+    /** 参加者に公開する取引情報の取得 */
+    String PARTICIPANT_PROJECTION = """
+            SELECT new com.reloop.api.form.response.ItemTransactionResponse(
+                trade.uid, trade.status, trade.createdAt, CASE WHEN trade.sellerId = :viewer THEN 'incoming' ELSE 'outgoing' END,
+                partner.username, partner.avatarUrl, listing.uid, listing.title, listing.category, listing.area,
+                listing.status, trade.tradeType, image.imageUrl, offered.title, trade.handoverMethod, trade.shippingFee,
+            """;
+
+    /** 取引、出品および取引相手の結合 */
+    String TRANSACTION_JOINS = """
+            FROM ItemTransaction trade
+            JOIN ItemListing listing ON listing.id = trade.listingId
+            JOIN UserEntity partner ON partner.id = CASE WHEN trade.sellerId = :viewer THEN trade.applicantId ELSE trade.sellerId END
+            LEFT JOIN ItemListing offered ON offered.id = trade.offeredListingId
+            LEFT JOIN ItemImage image ON image.listingId = trade.listingId AND image.sortOrder = 0
+            """;
+
+    /** 取引の当事者に限る公開条件 */
+    String PARTICIPANTS = """
+            WHERE (trade.sellerId = :viewer OR trade.applicantId = :viewer)
+            """;
+
+    /** 一覧のフィルター条件 */
+    String SECTION = """
+            AND (:section = 'all'
+                OR (:section = 'history' AND trade.status NOT IN ('pending', 'approved'))
+                OR (trade.status IN ('pending', 'approved')
+                    AND ((:section = 'incoming' AND trade.sellerId = :viewer)
+                        OR (:section = 'outgoing' AND trade.applicantId = :viewer))))
+            """;
+
+    /**
+     * 参加取引の一覧取得
+     * 閲覧者の取引を申請日時の降順で返す。
+     *
+     * @param viewer 閲覧者の内部 ID
+     * @param section 一覧区分
+     * @param pageable ページ条件
+     * @return 参加取引のページ
+     */
+    @Query(value = PARTICIPANT_PROJECTION + "CAST(NULL AS string)) " + TRANSACTION_JOINS + PARTICIPANTS + SECTION
+            + "ORDER BY trade.createdAt DESC, trade.id DESC",
+            countQuery = "SELECT COUNT(trade) FROM ItemTransaction trade " + PARTICIPANTS + SECTION)
+    Page<ItemTransactionResponse> findParticipating(
+            @Param("viewer") Long viewer, @Param("section") String section,
+            Pageable pageable);
+
+    /**
+     * 参加取引の詳細取得
+     * 当事者に限り指定取引と申請メッセージを返す。
+     *
+     * @param viewer 閲覧者の内部 ID
+     * @param uid 取引の公開 UID
+     * @return 参加取引の詳細
+     */
+    @Query(PARTICIPANT_PROJECTION + "trade.applicationMessage) " + TRANSACTION_JOINS + PARTICIPANTS
+            + "AND trade.uid = :uid")
+    Optional<ItemTransactionResponse> findParticipatingByUid(
+            @Param("viewer") Long viewer, @Param("uid") String uid);
 
     /**
      * 取引申請の重複確認

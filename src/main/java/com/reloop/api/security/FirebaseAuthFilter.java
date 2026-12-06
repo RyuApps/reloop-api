@@ -58,6 +58,10 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
     private static final PathPattern PUBLIC_LISTING_STATUSES_PATH =
             PathPatternParser.defaultInstance.parse("/api/metadata/listing-statuses");
 
+    /** 公開取引一覧区分のパス */
+    private static final PathPattern PUBLIC_TRANSACTION_SECTIONS_PATH =
+            PathPatternParser.defaultInstance.parse("/api/metadata/transaction-sections");
+
     /**
      * 認証の除外判定
      * 業務 API 以外、プリフライトおよび公開アイテム選択肢の読み取りを除外する。
@@ -71,7 +75,8 @@ public class FirebaseAuthFilter extends OncePerRequestFilter {
         PathContainer path = RequestPath.parse(request.getRequestURI(), request.getContextPath())
                 .pathWithinApplication();
         String method = request.getMethod();
-        boolean publicMetadataRead = (PUBLIC_CATEGORIES_PATH.matches(path) || PUBLIC_LISTING_STATUSES_PATH.matches(path))
+        boolean publicMetadataRead = (PUBLIC_CATEGORIES_PATH.matches(path) || PUBLIC_LISTING_STATUSES_PATH.matches(path)
+                || PUBLIC_TRANSACTION_SECTIONS_PATH.matches(path))
                 && (HttpMethod.GET.matches(method) || HttpMethod.HEAD.matches(method));
 
         return !API_PATH.matches(path) || HttpMethod.OPTIONS.matches(method) || publicMetadataRead;
