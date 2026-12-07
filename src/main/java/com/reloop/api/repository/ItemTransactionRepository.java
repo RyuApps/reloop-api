@@ -50,6 +50,16 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
             """;
 
     /**
+     * 完了取引数の取得
+     * ユーザーが当事者として完了した取引の件数を返す。
+     *
+     * @param viewer ユーザーの内部 ID
+     * @return 完了した取引の件数
+     */
+    @Query("SELECT COUNT(trade) FROM ItemTransaction trade " + PARTICIPANTS + " AND trade.status = 'completed'")
+    long countCompletedTransactions(@Param("viewer") Long viewer);
+
+    /**
      * 参加取引の一覧取得
      * 閲覧者の取引を申請日時の降順で返す。
      *

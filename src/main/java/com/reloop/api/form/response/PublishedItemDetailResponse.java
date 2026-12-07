@@ -19,6 +19,8 @@ import java.util.List;
  * @param shippingFee 送料負担
  * @param sellerUid 出品者の公開 UID
  * @param sellerName 出品者の表示名
+ * @param sellerArea 出品者の公開エリア
+ * @param sellerCompletedTradeCount 出品者が当事者として完了した取引の件数
  * @param sellerAvatarUrl 出品者のプロフィール画像
  * @param publishedAt 公開日時
  * @param viewCount 出品者本人を除く詳細画面の閲覧数
@@ -40,6 +42,8 @@ public record PublishedItemDetailResponse(
         String shippingFee,
         String sellerUid,
         String sellerName,
+        String sellerArea,
+        long sellerCompletedTradeCount,
         String sellerAvatarUrl,
         OffsetDateTime publishedAt,
         long viewCount,

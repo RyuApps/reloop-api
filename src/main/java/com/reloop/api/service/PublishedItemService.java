@@ -16,6 +16,7 @@ import com.reloop.api.form.response.PublishedItemPageResponse;
 import com.reloop.api.repository.ItemFavoriteRepository;
 import com.reloop.api.repository.ItemImageRepository;
 import com.reloop.api.repository.ItemListingRepository;
+import com.reloop.api.repository.ItemTransactionRepository;
 import com.reloop.api.repository.UserRepository;
 import com.reloop.api.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,9 @@ public class PublishedItemService {
 
     /** お気に入りリポジトリ */
     private final ItemFavoriteRepository favoriteRepository;
+
+    /** 取引情報リポジトリ */
+    private final ItemTransactionRepository transactionRepository;
 
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
@@ -109,11 +113,13 @@ public class PublishedItemService {
         }
         long viewCount = listingRepository.findViewCount(listing.getId());
         long favoriteCount = favoriteRepository.countByListingId(listing.getId());
+        long completedTradeCount = transactionRepository.countCompletedTransactions(seller.getId());
 
         return new PublishedItemDetailResponse(listing.getUid(), listing.getTitle(), listing.getArea(),
                 listing.getCategory(), listing.getCondition(), listing.getDescription(), listing.getTradeType(),
                 listing.getExchangePreference(), listing.getHandoverMethod(), listing.getHandoverDetails(),
-                listing.getShippingFee(), seller.getUid(), seller.getUsername(), seller.getAvatarUrl(), listing.getPublishedAt(),
+                listing.getShippingFee(), seller.getUid(), seller.getUsername(), seller.getArea(), completedTradeCount,
+                seller.getAvatarUrl(), listing.getPublishedAt(),
                 viewCount, favoriteCount, ownListing, images);
     }
 }
