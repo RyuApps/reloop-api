@@ -86,7 +86,7 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
      *
      * @param keyword アイテム名またはエリアの検索語
      * @param category カテゴリーコード
-     * @param area 公開エリア
+     * @param area 公開エリアまたは受け渡し先の都道府県
      * @param tradeType 取引種別
      * @param pageable ページと並び順
      * @return 公開アイテムの検索結果
@@ -101,7 +101,7 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
             WHERE listing.status = 'published'
                 AND (:keyword = '' OR LOCATE(:keyword, LOWER(listing.title)) > 0 OR LOCATE(:keyword, LOWER(listing.area)) > 0)
                 AND (:category = '' OR listing.category = :category)
-                AND (:area = '' OR listing.area = :area)
+                AND (:area = '' OR listing.area = :area OR listing.handoverPrefecture = :area)
                 AND (:tradeType = '' OR listing.tradeType = :tradeType)
             """, countQuery = """
             SELECT COUNT(listing)
@@ -110,7 +110,7 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
             WHERE listing.status = 'published'
                 AND (:keyword = '' OR LOCATE(:keyword, LOWER(listing.title)) > 0 OR LOCATE(:keyword, LOWER(listing.area)) > 0)
                 AND (:category = '' OR listing.category = :category)
-                AND (:area = '' OR listing.area = :area)
+                AND (:area = '' OR listing.area = :area OR listing.handoverPrefecture = :area)
                 AND (:tradeType = '' OR listing.tradeType = :tradeType)
             """)
     Page<PublishedItemResponse> searchPublished(
@@ -119,21 +119,6 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
             @Param("area") String area,
             @Param("tradeType") String tradeType,
             Pageable pageable);
-
-    /**
-     * 公開エリアの取得
-     * 有効な出品者の公開中の出品に設定されたエリアを取得する。
-     *
-     * @return 重複のない公開エリア
-     */
-    @Query("""
-            SELECT DISTINCT listing.area
-            FROM ItemListing listing
-            JOIN UserEntity seller ON seller.id = listing.sellerId AND seller.status = 'ACTIVE'
-            WHERE listing.status = 'published'
-            ORDER BY listing.area
-            """)
-    List<String> findPublishedAreas();
 
     /**
      * 公開アイテムの取得

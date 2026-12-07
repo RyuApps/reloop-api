@@ -62,7 +62,7 @@ public class PublishedItemService {
      *
      * @param keyword アイテム名またはエリアの検索語
      * @param category カテゴリーコード
-     * @param area 公開エリア
+     * @param area 公開エリアまたは受け渡し先の都道府県
      * @param tradeType 取引種別
      * @param order 並び順
      * @param page ページ番号（1 始まり）
@@ -84,8 +84,7 @@ public class PublishedItemService {
         var result = listingRepository.searchPublished(keyword.strip().toLowerCase(Locale.ROOT), category, area,
                 tradeType, PageRequest.of(page - 1, PAGE_SIZE, Sort.by(direction, "publishedAt", "id")));
 
-        return new PublishedItemPageResponse(result.getContent(), listingRepository.findPublishedAreas(),
-                page, result.getTotalPages(), result.getTotalElements());
+        return new PublishedItemPageResponse(result.getContent(), page, result.getTotalPages(), result.getTotalElements());
     }
 
     /**

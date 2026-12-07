@@ -48,7 +48,7 @@ public class ItemListingController {
      */
     private final PublishedItemService publishedItemService;
 
-    @Operation(summary = "公開アイテム検索", description = "公開中の出品を条件で絞り込み、ページ単位で返す。")
+    @Operation(summary = "公開アイテム検索", description = "公開中の出品を条件で絞り込み、ページ単位で返す。エリア条件は公開エリアまたは受け渡し先の都道府県に一致する。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
     @ApiErrors({
             ErrorCode.VALIDATION_FAILED,
