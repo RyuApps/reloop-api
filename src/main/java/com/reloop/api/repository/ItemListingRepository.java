@@ -46,6 +46,16 @@ public interface ItemListingRepository extends JpaRepository<ItemListing, Long> 
     long findViewCount(@Param("listingId") Long listingId);
 
     /**
+     * 出品数の取得
+     * 指定した出品者と状態に一致する出品数を返す。
+     *
+     * @param sellerId 出品者の内部 ID
+     * @param status 出品状態
+     * @return 出品数
+     */
+    long countBySellerIdAndStatus(Long sellerId, String status);
+
+    /**
      * 自分の出品一覧の取得
      * 出品者のアイテムをメイン画像付きで新着順に返す。
      *
