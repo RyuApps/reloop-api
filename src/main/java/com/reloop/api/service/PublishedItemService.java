@@ -7,6 +7,7 @@ import java.util.Set;
 
 import com.reloop.api.common.ApiException;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.TransactionItemAccess;
 import com.reloop.api.common.enums.ItemCategory;
 import com.reloop.api.common.enums.ItemListingStatus;
 import com.reloop.api.entity.ItemListing;
@@ -129,8 +130,7 @@ public class PublishedItemService {
         ItemListing listing = listingRepository.findByUidAndIdIn(uid, listingIds)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
         boolean published = ItemListingStatus.PUBLISHED.getCode().equals(listing.getStatus());
-        if (!published && (!Set.of("approved", "completed").contains(transaction.getStatus())
-                || !Set.of(ItemListingStatus.RESERVED.getCode(), ItemListingStatus.COMPLETED.getCode()).contains(listing.getStatus()))) {
+        if (!TransactionItemAccess.canViewDetail(transaction.getStatus(), listing.getStatus())) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND);
         }
 

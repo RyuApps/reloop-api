@@ -2,6 +2,9 @@ package com.reloop.api.form.response;
 
 import java.time.OffsetDateTime;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.reloop.api.common.TransactionItemAccess;
+
 /**
  * 取引当事者向けの取引情報
  *
@@ -41,4 +44,28 @@ public record ItemTransactionResponse(
         String applicationMessage, OffsetDateTime meetingAt, String meetingPlace,
         String applicantShippingAddress, String sellerShippingAddress, String offeredItemUid, String offeredItemCategory,
         String offeredItemCondition, String offeredItemStatus, String offeredItemCoverUrl) {
+
+    /**
+     * 対象出品詳細の公開判定
+     * 取引当事者が対象出品の詳細を閲覧できるか返す。
+     *
+     * @return 詳細を閲覧できる場合は true
+     */
+    @JsonProperty("itemCanViewDetail")
+    public boolean itemCanViewDetail() {
+
+        return itemUid != null && TransactionItemAccess.canViewDetail(status, itemStatus);
+    }
+
+    /**
+     * 交換品詳細の公開判定
+     * 取引当事者が交換品の詳細を閲覧できるか返す。
+     *
+     * @return 詳細を閲覧できる場合は true
+     */
+    @JsonProperty("offeredItemCanViewDetail")
+    public boolean offeredItemCanViewDetail() {
+
+        return offeredItemUid != null && TransactionItemAccess.canViewDetail(status, offeredItemStatus);
+    }
 }
