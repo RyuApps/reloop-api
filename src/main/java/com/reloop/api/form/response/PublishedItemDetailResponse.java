@@ -21,6 +21,8 @@ import java.util.List;
  * @param sellerName 出品者の表示名
  * @param sellerAvatarUrl 出品者のプロフィール画像
  * @param publishedAt 公開日時
+ * @param viewCount 出品者本人を除く詳細画面の閲覧数
+ * @param favoriteCount 現在のお気に入り登録数
  * @param ownListing 閲覧者本人の出品かどうか
  * @param images 表示順の画像
  */
@@ -40,6 +42,8 @@ public record PublishedItemDetailResponse(
         String sellerName,
         String sellerAvatarUrl,
         OffsetDateTime publishedAt,
+        long viewCount,
+        long favoriteCount,
         boolean ownListing,
         List<ItemListingImageResponse> images) {
 }

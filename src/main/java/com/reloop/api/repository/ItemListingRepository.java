@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -19,6 +20,30 @@ import org.springframework.data.repository.query.Param;
  * 出品情報リポジトリ
  */
 public interface ItemListingRepository extends JpaRepository<ItemListing, Long> {
+
+    /**
+     * 閲覧数の加算
+     * 公開中の出品の閲覧数を一件加算する。
+     *
+     * @param listingId 出品の内部 ID
+     * @return 更新した出品数
+     */
+    @Modifying
+    @Query(value = """
+            UPDATE item_listing SET view_count = view_count + 1
+            WHERE id = :listingId AND status = 'published'
+            """, nativeQuery = true)
+    int incrementViewCount(@Param("listingId") Long listingId);
+
+    /**
+     * 閲覧数の取得
+     * 出品に記録された現在の閲覧数を返す。
+     *
+     * @param listingId 出品の内部 ID
+     * @return アイテムの閲覧数
+     */
+    @Query(value = "SELECT view_count FROM item_listing WHERE id = :listingId", nativeQuery = true)
+    long findViewCount(@Param("listingId") Long listingId);
 
     /**
      * 自分の出品一覧の取得

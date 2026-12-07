@@ -13,6 +13,7 @@ import com.reloop.api.entity.UserEntity;
 import com.reloop.api.form.response.ItemListingImageResponse;
 import com.reloop.api.form.response.PublishedItemDetailResponse;
 import com.reloop.api.form.response.PublishedItemPageResponse;
+import com.reloop.api.repository.ItemFavoriteRepository;
 import com.reloop.api.repository.ItemImageRepository;
 import com.reloop.api.repository.ItemListingRepository;
 import com.reloop.api.repository.UserRepository;
@@ -35,6 +36,9 @@ public class PublishedItemService {
 
     /** 出品画像リポジトリ */
     private final ItemImageRepository imageRepository;
+
+    /** お気に入りリポジトリ */
+    private final ItemFavoriteRepository favoriteRepository;
 
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
@@ -82,12 +86,12 @@ public class PublishedItemService {
 
     /**
      * 公開アイテム詳細の取得
-     * 公開中のアイテムと、有効な出品者の公開プロフィールを取得する。
+     * 公開中のアイテムと、有効な出品者の公開プロフィールを取得し、本人以外の閲覧を記録する。
      *
      * @param uid 出品の公開 UID
      * @return 公開アイテムの詳細
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public PublishedItemDetailResponse getDetail(String uid) {
 
         ItemListing listing = listingRepository.findByUidAndStatus(uid, ItemListingStatus.PUBLISHED.getCode())
@@ -99,10 +103,17 @@ public class PublishedItemService {
                 .map(image -> new ItemListingImageResponse(image.getUid(), image.getImageUrl()))
                 .toList();
 
+        boolean ownListing = currentUser.requireIdentity().uid().equals(seller.getFirebaseUid());
+        if (!ownListing && listingRepository.incrementViewCount(listing.getId()) == 0) {
+            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        long viewCount = listingRepository.findViewCount(listing.getId());
+        long favoriteCount = favoriteRepository.countByListingId(listing.getId());
+
         return new PublishedItemDetailResponse(listing.getUid(), listing.getTitle(), listing.getArea(),
                 listing.getCategory(), listing.getCondition(), listing.getDescription(), listing.getTradeType(),
                 listing.getExchangePreference(), listing.getHandoverMethod(), listing.getHandoverDetails(),
                 listing.getShippingFee(), seller.getUid(), seller.getUsername(), seller.getAvatarUrl(), listing.getPublishedAt(),
-                currentUser.requireIdentity().uid().equals(seller.getFirebaseUid()), images);
+                viewCount, favoriteCount, ownListing, images);
     }
 }

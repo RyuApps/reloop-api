@@ -15,6 +15,15 @@ import org.springframework.data.repository.query.Param;
 public interface ItemFavoriteRepository extends Repository<ItemFavorite, Long> {
 
     /**
+     * お気に入り数の取得
+     * 出品に対する現在のお気に入り登録数を返す。
+     *
+     * @param listingId 出品の内部 ID
+     * @return お気に入り登録数
+     */
+    long countByListingId(Long listingId);
+
+    /**
      * お気に入り一覧の取得
      * 現在公開されている出品を登録日時の新しい順に取得する。
      *
