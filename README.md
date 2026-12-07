@@ -84,6 +84,21 @@ reloop-api/
 
 ---
 
+## Git 運用
+
+機能や修正ごとにコミットし、Conventional Commits を参考に接頭辞を使い分けます。
+
+- `feat` — 新機能の追加
+- `fix` — 不具合の修正
+- `refactor` — リファクタリング
+- `style` — スタイル・表示に関する変更
+- `docs` — ドキュメントの変更
+- `test` — テストの追加・修正
+- `chore` — 設定・依存関係などの変更
+- `ci` — CI関連の変更
+
+---
+
 ## アプリ画面
 
 ![ReLoop のアプリ画面](https://pub-34bffbfe0991467ca4ae6cf5fea8989d.r2.dev/review/2026120803313.png)
