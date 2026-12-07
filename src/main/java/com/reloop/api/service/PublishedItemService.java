@@ -113,13 +113,15 @@ public class PublishedItemService {
         }
         long viewCount = listingRepository.findViewCount(listing.getId());
         long favoriteCount = favoriteRepository.countByListingId(listing.getId());
+        long activeListingCount = listingRepository.countBySellerIdAndStatus(
+                seller.getId(), ItemListingStatus.PUBLISHED.getCode());
         long completedTradeCount = transactionRepository.countCompletedTransactions(seller.getId());
 
         return new PublishedItemDetailResponse(listing.getUid(), listing.getTitle(), listing.getArea(),
                 listing.getCategory(), listing.getCondition(), listing.getDescription(), listing.getTradeType(),
                 listing.getExchangePreference(), listing.getHandoverMethod(), listing.getHandoverDetails(),
-                listing.getShippingFee(), seller.getUid(), seller.getUsername(), seller.getArea(), completedTradeCount,
-                seller.getAvatarUrl(), listing.getPublishedAt(),
+                listing.getShippingFee(), seller.getUid(), seller.getUsername(), seller.getArea(),
+                activeListingCount, completedTradeCount, seller.getAvatarUrl(), listing.getPublishedAt(),
                 viewCount, favoriteCount, ownListing, images);
     }
 }

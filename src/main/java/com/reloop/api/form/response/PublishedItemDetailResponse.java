@@ -20,6 +20,7 @@ import java.util.List;
  * @param sellerUid 出品者の公開 UID
  * @param sellerName 出品者の表示名
  * @param sellerArea 出品者の公開エリア
+ * @param sellerActiveListingCount 出品者の公開中の出品数
  * @param sellerCompletedTradeCount 出品者が当事者として完了した取引の件数
  * @param sellerAvatarUrl 出品者のプロフィール画像
  * @param publishedAt 公開日時
@@ -43,6 +44,7 @@ public record PublishedItemDetailResponse(
         String sellerUid,
         String sellerName,
         String sellerArea,
+        long sellerActiveListingCount,
         long sellerCompletedTradeCount,
         String sellerAvatarUrl,
         OffsetDateTime publishedAt,
