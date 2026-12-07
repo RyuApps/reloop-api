@@ -68,7 +68,11 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
      * @param pageable ページ条件
      * @return 参加取引のページ
      */
-    @Query(value = PARTICIPANT_PROJECTION + "CAST(NULL AS string), CAST(NULL AS OffsetDateTime), CAST(NULL AS string), CAST(NULL AS string)) " + TRANSACTION_JOINS + PARTICIPANTS + SECTION
+    @Query(value = PARTICIPANT_PROJECTION + """
+                CAST(NULL AS string), CAST(NULL AS OffsetDateTime), CAST(NULL AS string),
+                CAST(NULL AS string), CAST(NULL AS string),
+                CAST(NULL AS string), CAST(NULL AS string), CAST(NULL AS string), CAST(NULL AS string), CAST(NULL AS string))
+            """ + TRANSACTION_JOINS + PARTICIPANTS + SECTION
             + "ORDER BY trade.createdAt DESC, trade.id DESC",
             countQuery = "SELECT COUNT(trade) FROM ItemTransaction trade " + PARTICIPANTS + SECTION)
     Page<ItemTransactionResponse> findParticipating(
@@ -86,9 +90,14 @@ public interface ItemTransactionRepository extends JpaRepository<ItemTransaction
     @Query(PARTICIPANT_PROJECTION + """
                 trade.applicationMessage, meeting.meetingAt, meeting.meetingPlace,
                 CASE WHEN trade.handoverMethod = 'shipping'
-                    AND (trade.applicantId = :viewer OR trade.status IN ('approved', 'completed'))
-                    THEN trade.applicantShippingAddress ELSE NULL END)
+                    AND (trade.applicantId = :viewer OR trade.status IN ('pending', 'approved', 'completed'))
+                    THEN trade.applicantShippingAddress ELSE NULL END,
+                CASE WHEN trade.applicantId = :viewer AND trade.handoverMethod = 'shipping'
+                    AND trade.tradeType = 'exchange' AND trade.status IN ('approved', 'completed')
+                    THEN trade.sellerShippingAddress ELSE NULL END,
+                offered.uid, offered.category, offered.condition, offered.status, offeredImage.imageUrl)
             """ + TRANSACTION_JOINS + """
+            LEFT JOIN ItemImage offeredImage ON offeredImage.listingId = offered.id AND offeredImage.sortOrder = 0
             LEFT JOIN TransactionMeeting meeting ON meeting.transactionId = trade.id
                 AND trade.status IN ('approved', 'completed', 'cancelled') AND trade.handoverMethod = 'in-person'
             """ + PARTICIPANTS + "AND trade.uid = :uid")

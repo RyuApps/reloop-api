@@ -73,7 +73,7 @@ public class ItemTransactionController {
         return Result.success(response);
     }
 
-    @Operation(summary = "取引申請状態更新", description = "取引申請を承認、拒否または撤回する。直接手渡しの承認時は待ち合わせ候補を登録する。")
+    @Operation(summary = "取引申請状態更新", description = "取引申請を承認、拒否または撤回する。直接手渡しの承認時は待ち合わせ候補を、配送による物々交換の承認時は出品者の受取先を登録する。")
     @ApiErrors({
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,

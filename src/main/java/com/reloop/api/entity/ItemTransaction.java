@@ -72,6 +72,10 @@ public class ItemTransaction {
     @Column(name = "applicant_shipping_address", length = 512)
     private String applicantShippingAddress;
 
+    /** 配送交換の承認時に登録する出品者の受取先 */
+    @Column(name = "seller_shipping_address", length = 512)
+    private String sellerShippingAddress;
+
     /** 申請日時 */
     @Column(name = "created_at", insertable = false, updatable = false)
     private OffsetDateTime createdAt;
@@ -121,15 +125,17 @@ public class ItemTransaction {
 
     /**
      * 申請状態の更新
-     * 承認または終了した日時を状態と一緒に記録する。
+     * 承認または終了日時と、配送交換で必要な受取先を状態と一緒に記録する。
      *
      * @param nextStatus 更新後の申請状態
      * @param changedAt 更新日時
+     * @param sellerShippingAddress 配送交換で出品者が受け取る住所
      */
-    public void resolveApplication(String nextStatus, OffsetDateTime changedAt) {
+    public void resolveApplication(String nextStatus, OffsetDateTime changedAt, String sellerShippingAddress) {
 
         this.status = nextStatus;
         this.updatedAt = changedAt;
+        this.sellerShippingAddress = sellerShippingAddress;
         if ("approved".equals(nextStatus)) {
             this.approvedAt = changedAt;
         } else {

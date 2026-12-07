@@ -26,6 +26,12 @@ import java.time.OffsetDateTime;
  * @param meetingAt 待ち合わせ日時
  * @param meetingPlace 待ち合わせ場所
  * @param applicantShippingAddress 閲覧が認められた申請者の受取先
+ * @param sellerShippingAddress 配送交換で申請者に共有する出品者の受取先
+ * @param offeredItemUid 交換品の公開 UID
+ * @param offeredItemCategory 交換品のカテゴリーコード
+ * @param offeredItemCondition 交換品の状態コード
+ * @param offeredItemStatus 交換品の公開状態
+ * @param offeredItemCoverUrl 交換品のメイン画像 URL
  */
 public record ItemTransactionResponse(
         String uid, String status, OffsetDateTime createdAt, String direction,
@@ -33,5 +39,6 @@ public record ItemTransactionResponse(
         String itemCategory, String itemArea, String itemStatus, String tradeType,
         String coverUrl, String offeredItemTitle, String handoverMethod, String shippingFee,
         String applicationMessage, OffsetDateTime meetingAt, String meetingPlace,
-        String applicantShippingAddress) {
+        String applicantShippingAddress, String sellerShippingAddress, String offeredItemUid, String offeredItemCategory,
+        String offeredItemCondition, String offeredItemStatus, String offeredItemCoverUrl) {
 }

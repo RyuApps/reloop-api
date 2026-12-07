@@ -110,7 +110,7 @@ public class ItemTransactionService {
      * 操作者と現在の状態を確認し、承認時には対象の出品を確保する。
      *
      * @param uid 取引の公開 UID
-     * @param request 更新後の申請状態と手渡しの候補日時
+     * @param request 更新後の申請状態と承認時に登録する受け渡し情報
      * @return 更新後の取引詳細
      */
     @Transactional
@@ -133,13 +133,20 @@ public class ItemTransactionService {
         }
 
         OffsetDateTime changedAt = OffsetDateTime.now();
+        String sellerShippingAddress = null;
         if ("approved".equals(nextStatus)) {
             if ("in-person".equals(transaction.getHandoverMethod())) {
                 saveCandidates(transaction, request, changedAt);
+            } else if ("shipping".equals(transaction.getHandoverMethod()) && "exchange".equals(transaction.getTradeType())) {
+                String address = request.sellerShippingAddress();
+                if (address == null || address.isBlank()) {
+                    throw new ApiException(ErrorCode.VALIDATION_FAILED);
+                }
+                sellerShippingAddress = address.strip();
             }
             reserveListings(transaction, changedAt);
         }
-        transaction.resolveApplication(nextStatus, changedAt);
+        transaction.resolveApplication(nextStatus, changedAt, sellerShippingAddress);
         switch (nextStatus) {
             case "approved" -> notificationService.notifyTransaction(transaction.getApplicantId(), transaction.getId(),
                     "申請が承認されました", null);

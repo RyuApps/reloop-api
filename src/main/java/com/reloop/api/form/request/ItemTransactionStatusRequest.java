@@ -13,9 +13,11 @@ import jakarta.validation.constraints.Size;
  * @param status 承認、拒否または撤回後の状態
  * @param meetingCandidates 直接手渡しの候補日時
  * @param meetingPlace 候補日時に共通する待ち合わせ場所
+ * @param sellerShippingAddress 配送による物々交換の承認時に登録する出品者の受取先
  */
 public record ItemTransactionStatusRequest(
         @NotNull @Pattern(regexp = "approved|declined|withdrawn") String status,
         @Size(max = 3) List<@NotNull OffsetDateTime> meetingCandidates,
-        @Size(max = 256) String meetingPlace) {
+        @Size(max = 256) String meetingPlace,
+        @Size(max = 512) String sellerShippingAddress) {
 }
