@@ -11,21 +11,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
- * 取引を通じた個別メッセージのリポジトリ
+ * ユーザー間の個別メッセージのリポジトリ
  */
 public interface TransactionMessageRepository extends JpaRepository<TransactionMessage, Long> {
 
-    /** 閲覧者と指定相手の成立済み取引 */
-    String PARTICIPANT_TRANSACTIONS = """
-            SELECT trade.id FROM ItemTransaction trade
-            WHERE ((trade.sellerId = :viewer AND trade.applicantId = :partner)
-                OR (trade.applicantId = :viewer AND trade.sellerId = :partner))
-                AND trade.status IN ('approved', 'completed', 'cancelled')
+    /** 閲覧者と指定相手の間で送受信したメッセージ */
+    String BETWEEN_PARTICIPANTS = """
+            ((message.senderId = :viewer AND message.recipientId = :partner)
+                OR (message.senderId = :partner AND message.recipientId = :viewer))
             """;
 
     /**
      * 連絡相手の一覧取得
-     * 同じ相手との取引をまとめて最新メッセージと未読状態を取得する。
+     * 相手ごとの最新メッセージと未読状態を取得する。
      *
      * @param viewer 閲覧者の内部 ID
      * @return 相手ごとの会話
@@ -36,40 +34,27 @@ public interface TransactionMessageRepository extends JpaRepository<TransactionM
                 latest.body, latest.createdAt,
                 CASE WHEN EXISTS (
                     SELECT entry.id FROM TransactionMessage entry
-                    WHERE entry.senderId = partner.id AND entry.readAt IS NULL AND entry.transactionId IN (
-                        SELECT trade.id FROM ItemTransaction trade
-                        WHERE ((trade.sellerId = :viewer AND trade.applicantId = partner.id)
-                            OR (trade.applicantId = :viewer AND trade.sellerId = partner.id))
-                            AND trade.status IN ('approved', 'completed', 'cancelled')
-                    )
+                    WHERE entry.senderId = partner.id AND entry.recipientId = :viewer AND entry.readAt IS NULL
                 ) THEN true ELSE false END,
                 CASE WHEN partner.status = 'ACTIVE' THEN true ELSE false END)
             FROM UserEntity partner
-            JOIN ItemTransaction relationship ON relationship.id = (
-                SELECT MAX(trade.id) FROM ItemTransaction trade
-                WHERE ((trade.sellerId = :viewer AND trade.applicantId = partner.id)
-                    OR (trade.applicantId = :viewer AND trade.sellerId = partner.id))
-                    AND trade.status IN ('approved', 'completed', 'cancelled'))
-            LEFT JOIN TransactionMessage latest ON latest.id = (
-                SELECT MAX(entry.id) FROM TransactionMessage entry WHERE entry.transactionId IN (
-                    SELECT trade.id FROM ItemTransaction trade
-                    WHERE ((trade.sellerId = :viewer AND trade.applicantId = partner.id)
-                        OR (trade.applicantId = :viewer AND trade.sellerId = partner.id))
-                        AND trade.status IN ('approved', 'completed', 'cancelled')))
-            ORDER BY COALESCE(latest.createdAt, relationship.createdAt) DESC, partner.id DESC
+            JOIN TransactionMessage latest ON latest.id = (
+                SELECT MAX(entry.id) FROM TransactionMessage entry
+                WHERE (entry.senderId = :viewer AND entry.recipientId = partner.id)
+                    OR (entry.senderId = partner.id AND entry.recipientId = :viewer))
+            ORDER BY latest.createdAt DESC, latest.id DESC
             """)
     List<TransactionConversationResponse> findConversations(@Param("viewer") Long viewer);
 
     /**
      * 会話内のメッセージ取得
-     * 同じ相手との全取引にあるメッセージを送信順で取得する。
+     * 同じ相手との送受信履歴を送信順で取得する。
      *
      * @param viewer 閲覧者の内部 ID
      * @param partner 相手の内部 ID
      * @return 会話内のメッセージ
      */
-    @Query("SELECT message FROM TransactionMessage message WHERE message.transactionId IN ("
-            + PARTICIPANT_TRANSACTIONS + ") ORDER BY message.id")
+    @Query("SELECT message FROM TransactionMessage message WHERE " + BETWEEN_PARTICIPANTS + " ORDER BY message.id")
     List<TransactionMessage> findMessages(@Param("viewer") Long viewer, @Param("partner") Long partner);
 
     /**
@@ -82,11 +67,12 @@ public interface TransactionMessageRepository extends JpaRepository<TransactionM
      * @param readAt 既読日時
      */
     @Modifying
-    @Query("UPDATE TransactionMessage message SET message.readAt = :readAt, message.updatedAt = :readAt "
-            + "WHERE message.senderId = :partner AND message.readAt IS NULL AND message.transactionId IN ("
-            + PARTICIPANT_TRANSACTIONS + ") AND message.id <= "
-            + "(SELECT entry.id FROM TransactionMessage entry WHERE entry.uid = :throughUid AND entry.transactionId IN ("
-            + PARTICIPANT_TRANSACTIONS + "))")
+    @Query("""
+            UPDATE TransactionMessage message SET message.readAt = :readAt, message.updatedAt = :readAt
+            WHERE message.senderId = :partner AND message.recipientId = :viewer AND message.readAt IS NULL
+                AND message.id <= (SELECT entry.id FROM TransactionMessage entry WHERE entry.uid = :throughUid
+                    AND entry.senderId = :partner AND entry.recipientId = :viewer)
+            """)
     void markRead(@Param("viewer") Long viewer, @Param("partner") Long partner,
             @Param("throughUid") String throughUid, @Param("readAt") OffsetDateTime readAt);
 }

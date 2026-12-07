@@ -23,17 +23,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "取引メッセージ")
+@Tag(name = "個別メッセージ")
 @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
 @RestController
 @RequestMapping("/api/transaction-messages")
 @RequiredArgsConstructor
 public class TransactionMessageController {
 
-    /** 取引当事者間のメッセージサービス */
+    /** ユーザー間のメッセージサービス */
     private final TransactionMessageService transactionMessageService;
 
-    @Operation(summary = "会話一覧取得", description = "取引当事者の会話を新着順で返す。")
+    @Operation(summary = "会話一覧取得", description = "送受信済みの会話を新着順で返す。")
     @ApiErrors({
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
@@ -45,6 +45,23 @@ public class TransactionMessageController {
     public Result<List<TransactionConversationResponse>> listConversations() {
 
         List<TransactionConversationResponse> response = transactionMessageService.listConversations();
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "会話相手取得", description = "初回のメッセージ送信に必要な会話相手の公開情報を返す。")
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @GetMapping("/{partnerUid}/partner")
+    public Result<TransactionConversationResponse> getPartner(@PathVariable("partnerUid") String partnerUid) {
+
+        TransactionConversationResponse response = transactionMessageService.getPartner(partnerUid);
 
         return Result.success(response);
     }

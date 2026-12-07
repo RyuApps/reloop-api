@@ -13,7 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * 取引当事者間のメッセージ
+ * ユーザー間のメッセージ
  */
 @Entity
 @Table(name = "transaction_message")
@@ -29,8 +29,8 @@ public class TransactionMessage {
     /** メッセージの公開 UID */
     private String uid;
 
-    /** 対象取引の内部 ID */
-    private Long transactionId;
+    /** 受信者の内部 ID */
+    private Long recipientId;
 
     /** 送信者の内部 ID */
     private Long senderId;
@@ -51,17 +51,17 @@ public class TransactionMessage {
     private static final int UID_LENGTH = 16;
 
     /**
-     * 取引メッセージの作成
-     * 本文と送信者を対象取引に紐づける。
+     * 個別メッセージの作成
+     * 送信者から受信者へのメッセージを記録する。
      *
-     * @param transactionId 対象取引の内部 ID
+     * @param recipientId 受信者の内部 ID
      * @param senderId 送信者の内部 ID
      * @param body メッセージ本文
      */
-    public TransactionMessage(Long transactionId, Long senderId, String body) {
+    public TransactionMessage(Long recipientId, Long senderId, String body) {
 
         this.uid = UUID.randomUUID().toString().replace("-", "").substring(0, UID_LENGTH);
-        this.transactionId = transactionId;
+        this.recipientId = recipientId;
         this.senderId = senderId;
         this.body = body;
         this.createdAt = OffsetDateTime.now();

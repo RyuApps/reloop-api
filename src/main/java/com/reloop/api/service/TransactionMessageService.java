@@ -9,7 +9,6 @@ import com.reloop.api.entity.TransactionMessage;
 import com.reloop.api.entity.UserEntity;
 import com.reloop.api.form.response.TransactionConversationResponse;
 import com.reloop.api.form.response.TransactionMessageResponse;
-import com.reloop.api.repository.ItemTransactionRepository;
 import com.reloop.api.repository.TransactionMessageRepository;
 import com.reloop.api.repository.UserRepository;
 import com.reloop.api.security.CurrentUser;
@@ -18,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 取引当事者間のメッセージサービス
+ * ユーザー間のメッセージサービス
  */
 @Service
 @RequiredArgsConstructor
@@ -26,9 +25,6 @@ public class TransactionMessageService {
 
     /** 取引メッセージリポジトリ */
     private final TransactionMessageRepository messageRepository;
-
-    /** 取引情報リポジトリ */
-    private final ItemTransactionRepository transactionRepository;
 
     /** ユーザーリポジトリ */
     private final UserRepository userRepository;
@@ -41,9 +37,9 @@ public class TransactionMessageService {
 
     /**
      * 会話一覧の取得
-     * ログイン中の当事者に会話の概要を返す。
+     * ログイン中のユーザーに会話の概要を返す。
      *
-     * @return 取引の会話一覧
+     * @return 会話一覧
      */
     @Transactional(readOnly = true)
     public List<TransactionConversationResponse> listConversations() {
@@ -52,8 +48,23 @@ public class TransactionMessageService {
     }
 
     /**
+     * 会話相手の概要取得
+     * 初回のメッセージ送信に必要な公開情報を返す。
+     *
+     * @param uid 会話相手の公開 UID
+     * @return 会話相手の概要
+     */
+    @Transactional(readOnly = true)
+    public TransactionConversationResponse getPartner(String uid) {
+
+        UserEntity partner = findPartner(uid, requireAccountId());
+        return new TransactionConversationResponse(partner.getUid(), partner.getUsername(), partner.getAvatarUrl(),
+                null, null, false, "ACTIVE".equals(partner.getStatus()));
+    }
+
+    /**
      * 会話のメッセージ取得
-     * 閲覧可能な取引のメッセージを送信順で返す。
+     * 指定した相手とのメッセージを送信順で返す。
      *
      * @param uid 会話相手の公開 UID
      * @return 会話内のメッセージ
@@ -62,8 +73,7 @@ public class TransactionMessageService {
     public List<TransactionMessageResponse> listMessages(String uid) {
 
         Long accountId = requireAccountId();
-        UserEntity partner = findPartner(uid);
-        requireMessageTransaction(accountId, partner.getId());
+        UserEntity partner = findPartner(uid, accountId);
 
         return messageRepository.findMessages(accountId, partner.getId()).stream()
                 .map(message -> toResponse(message, accountId))
@@ -82,13 +92,12 @@ public class TransactionMessageService {
     public TransactionMessageResponse send(String uid, String text) {
 
         Long accountId = requireAccountId();
-        UserEntity partner = findPartner(uid);
-        Long transactionId = requireMessageTransaction(accountId, partner.getId());
+        UserEntity partner = findPartner(uid, accountId);
         if (!"ACTIVE".equals(partner.getStatus())) {
             throw new ApiException(ErrorCode.TRANSACTION_MESSAGE_SEND_UNAVAILABLE);
         }
 
-        TransactionMessage message = messageRepository.save(new TransactionMessage(transactionId, accountId, text.strip()));
+        TransactionMessage message = messageRepository.save(new TransactionMessage(partner.getId(), accountId, text.strip()));
 
         notificationService.notifyMessage(partner.getId(), message.getId());
 
@@ -107,8 +116,7 @@ public class TransactionMessageService {
     public boolean markRead(String uid, String throughUid) {
 
         Long accountId = requireAccountId();
-        UserEntity partner = findPartner(uid);
-        requireMessageTransaction(accountId, partner.getId());
+        UserEntity partner = findPartner(uid, accountId);
         messageRepository.markRead(accountId, partner.getId(), throughUid, OffsetDateTime.now());
 
         return true;
@@ -116,27 +124,16 @@ public class TransactionMessageService {
 
     /**
      * 会話相手の取得
-     * 公開 UID から会話相手のユーザーを取得する。
+     * 自分以外の会話相手を公開 UID で照会する。
      *
      * @param uid 会話相手の公開 UID
+     * @param accountId 閲覧者の内部 ID
      * @return 会話相手
      */
-    private UserEntity findPartner(String uid) {
+    private UserEntity findPartner(String uid, Long accountId) {
 
-        return userRepository.findByUid(uid).orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
-    }
-
-    /**
-     * メッセージを利用できる関係の確認
-     * 成立した取引の履歴がある相手に会話を限定する。
-     *
-     * @param accountId 閲覧者の内部 ID
-     * @param partnerId 会話相手の内部 ID
-     * @return 新規メッセージの保存に使用する取引の内部 ID
-     */
-    private Long requireMessageTransaction(Long accountId, Long partnerId) {
-
-        return transactionRepository.findMessageTransactionId(accountId, partnerId)
+        return userRepository.findByUid(uid)
+                .filter(partner -> !accountId.equals(partner.getId()))
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
