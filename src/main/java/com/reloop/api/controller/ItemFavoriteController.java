@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.response.PublishedItemResponse;
@@ -47,6 +48,7 @@ public class ItemFavoriteController {
 
     @Operation(summary = "お気に入り登録", description = "公開アイテムをお気に入りに登録する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -54,6 +56,7 @@ public class ItemFavoriteController {
             ErrorCode.RESOURCE_NOT_FOUND,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 30, perDay = 300)
     @PutMapping("/{uid}")
     public Result<Boolean> add(@PathVariable("uid") String uid) {
 
@@ -64,12 +67,14 @@ public class ItemFavoriteController {
 
     @Operation(summary = "お気に入り解除", description = "ログイン中のアカウントのお気に入りを解除する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
             ErrorCode.ACCOUNT_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 30, perDay = 300)
     @DeleteMapping("/{uid}")
     public Result<Boolean> remove(@PathVariable("uid") String uid) {
 

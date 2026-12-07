@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ItemApplicationRequest;
@@ -50,6 +51,7 @@ public class ItemApplicationController {
 
     @Operation(summary = "取引申請登録", description = "無償譲渡または物々交換を申し込み、承認待ちの取引を登録する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.VALIDATION_FAILED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
@@ -62,6 +64,7 @@ public class ItemApplicationController {
             ErrorCode.ITEM_APPLICATION_ALREADY_EXISTS,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 5, perDay = 30)
     @PostMapping("/{listingUid}")
     public Result<ItemApplicationResponse> apply(@PathVariable("listingUid") String listingUid,
             @Valid @RequestBody ItemApplicationRequest request) {

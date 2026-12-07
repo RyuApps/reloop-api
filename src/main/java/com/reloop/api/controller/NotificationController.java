@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.response.NotificationResponse;
@@ -46,12 +47,14 @@ public class NotificationController {
 
     @Operation(summary = "お知らせ既読更新", description = "指定したお知らせを既読にする。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
             ErrorCode.ACCOUNT_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 60, perDay = 1000)
     @PutMapping("/{uid}/read")
     public Result<Boolean> markRead(@PathVariable("uid") String uid) {
 
@@ -62,12 +65,14 @@ public class NotificationController {
 
     @Operation(summary = "お知らせ一括既読更新", description = "受信済みのお知らせをすべて既読にする。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
             ErrorCode.ACCOUNT_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 15, perDay = 200)
     @PutMapping("/read-all")
     public Result<Boolean> markAllRead() {
 

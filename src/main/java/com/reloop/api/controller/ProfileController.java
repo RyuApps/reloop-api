@@ -2,6 +2,7 @@ package com.reloop.api.controller;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ProfileRequest;
@@ -51,6 +52,7 @@ public class ProfileController {
 
     @Operation(summary = "プロフィール更新", description = "ログイン中のユーザーの表示名、地域、自己紹介を更新する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.VALIDATION_FAILED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.ACCOUNT_UNAVAILABLE,
@@ -58,6 +60,7 @@ public class ProfileController {
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 60)
     @PutMapping
     public Result<ProfileResponse> updateProfile(@Valid @RequestBody ProfileRequest request) {
 
@@ -68,6 +71,7 @@ public class ProfileController {
 
     @Operation(summary = "プロフィール画像更新", description = "切り抜き済みの JPEG 画像を保存し、プロフィールを返す。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AVATAR_INVALID,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.ACCOUNT_UNAVAILABLE,
@@ -76,6 +80,7 @@ public class ProfileController {
             ErrorCode.AVATAR_STORAGE_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 3, perDay = 20)
     @PutMapping(path = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<ProfileResponse> updateAvatar(@RequestPart("image") MultipartFile image) {
 

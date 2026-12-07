@@ -21,10 +21,20 @@
         <java.version>17</java.version>
         <firebase-admin.version>9.2.0</firebase-admin.version>
         <aws-sdk.version>2.25.0</aws-sdk.version>
+        <bucket4j.version>8.14.0</bucket4j.version>
         <knife4j.version>4.5.0</knife4j.version>
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-core</artifactId>
+            <version>${bucket4j.version}</version>
+        </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>

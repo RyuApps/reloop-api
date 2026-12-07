@@ -16,6 +16,8 @@ public enum ErrorCode {
     ACCOUNT_UNAVAILABLE(HttpStatus.FORBIDDEN, "このアカウントは利用できません。"),
     ACCOUNT_NOT_REGISTERED(HttpStatus.NOT_FOUND, "ReLoop のアカウントが登録されていません。"),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "リクエスト先が存在しません。"),
+    /** API の利用上限超過 */
+    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "操作の回数が上限に達しました。時間をおいてから再度お試しください。"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "対応していない HTTP メソッドです。"),
     AUTH_SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "認証サービスに接続できません。"),
     REGISTRATION_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "ユーザーを登録できませんでした。"),

@@ -2,6 +2,7 @@ package com.reloop.api.controller;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.AuthRequest;
@@ -32,6 +33,7 @@ public class AuthController {
     @Operation(summary = "ReLoop ユーザー登録",
             description = "Firebase 認証済みのユーザーを登録する。登録済みの場合は既存のプロフィールを返す。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.VALIDATION_FAILED,
             ErrorCode.EMAIL_REQUIRED,
             ErrorCode.AUTHENTICATION_FAILED,
@@ -41,6 +43,7 @@ public class AuthController {
             ErrorCode.INTERNAL_ERROR
     })
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
+    @RateLimit(perMinute = 5, perDay = 10)
     @PostMapping("/register")
     public Result<AuthResponse> register(@Valid @RequestBody AuthRequest request) {
 

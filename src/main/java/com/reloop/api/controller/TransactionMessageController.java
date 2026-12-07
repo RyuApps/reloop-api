@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.TransactionMessageRequest;
@@ -85,6 +86,7 @@ public class TransactionMessageController {
 
     @Operation(summary = "メッセージ送信", description = "指定した相手との会話にメッセージを追加する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -94,6 +96,7 @@ public class TransactionMessageController {
             ErrorCode.TRANSACTION_MESSAGE_SEND_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 30, perDay = 500)
     @PostMapping("/{partnerUid}")
     public Result<TransactionMessageResponse> send(@PathVariable("partnerUid") String partnerUid,
             @Valid @RequestBody TransactionMessageRequest request) {
@@ -105,6 +108,7 @@ public class TransactionMessageController {
 
     @Operation(summary = "メッセージ既読更新", description = "指定されたメッセージまでの受信メッセージを既読にする。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -112,6 +116,7 @@ public class TransactionMessageController {
             ErrorCode.RESOURCE_NOT_FOUND,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 120, perDay = 5000)
     @PutMapping("/{partnerUid}/read/{throughUid}")
     public Result<Boolean> markRead(@PathVariable("partnerUid") String partnerUid,
             @PathVariable("throughUid") String throughUid) {

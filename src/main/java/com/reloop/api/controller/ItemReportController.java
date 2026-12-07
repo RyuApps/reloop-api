@@ -2,6 +2,7 @@ package com.reloop.api.controller;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ItemReportRequest;
@@ -30,6 +31,7 @@ public class ItemReportController {
 
     @Operation(summary = "出品通報登録", description = "公開中の出品に対する通報を受け付ける。未処理の通報がある場合は既存の通報を返す。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -39,6 +41,7 @@ public class ItemReportController {
             ErrorCode.ITEM_REPORT_OWN_LISTING,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 5, perDay = 30)
     @PostMapping("/{listingUid}")
     public Result<ItemReportResponse> submit(@PathVariable("listingUid") String listingUid,
             @Valid @RequestBody ItemReportRequest request) {

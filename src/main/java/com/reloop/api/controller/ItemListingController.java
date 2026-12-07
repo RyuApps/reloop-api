@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ItemListingRequest;
@@ -73,11 +74,13 @@ public class ItemListingController {
     @Operation(summary = "公開アイテム詳細", description = "公開中の出品内容と画像を返す。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.RESOURCE_NOT_FOUND,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 120, perDay = 5000)
     @GetMapping("/{uid}")
     public Result<PublishedItemDetailResponse> getPublished(@PathVariable("uid") String uid) {
 
@@ -109,6 +112,7 @@ public class ItemListingController {
     @Operation(summary = "アイテム出品", description = "ログイン中のユーザーのアイテムを画像とともに公開する。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.VALIDATION_FAILED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -118,6 +122,7 @@ public class ItemListingController {
             ErrorCode.ITEM_IMAGE_STORAGE_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 3, perDay = 30)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<ItemListingResponse> publish(
             @Valid @RequestPart("listing") ItemListingRequest request,
@@ -150,6 +155,7 @@ public class ItemListingController {
     @Operation(summary = "出品内容更新", description = "出品内容と画像の追加・削除・表示順を反映する。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.VALIDATION_FAILED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -162,6 +168,7 @@ public class ItemListingController {
             ErrorCode.ITEM_IMAGE_STORAGE_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 6, perDay = 100)
     @PutMapping(path = "/mine/{uid}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<ItemListingResponse> update(
             @PathVariable("uid") String uid,
@@ -176,6 +183,7 @@ public class ItemListingController {
     @Operation(summary = "出品取り消し", description = "ログイン中の出品者が公開中の出品を取り消し済みに変更する。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
             ErrorCode.ACCOUNT_UNAVAILABLE,
@@ -184,6 +192,7 @@ public class ItemListingController {
             ErrorCode.ITEM_LISTING_NOT_WITHDRAWABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 100)
     @PostMapping("/mine/{uid}/withdraw")
     public Result<ItemListingResponse> withdraw(@PathVariable("uid") String uid) {
 
@@ -195,6 +204,7 @@ public class ItemListingController {
     @Operation(summary = "アイテム再出品", description = "ログイン中の出品者が取り消し済みの出品を再公開する。")
     @SecurityRequirement(name = OpenApiConfig.FIREBASE_BEARER)
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
             ErrorCode.ACCOUNT_UNAVAILABLE,
@@ -203,6 +213,7 @@ public class ItemListingController {
             ErrorCode.ITEM_LISTING_NOT_RELISTABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 5, perDay = 50)
     @PostMapping("/mine/{uid}/relist")
     public Result<ItemListingRelistResponse> relist(@PathVariable("uid") String uid) {
 

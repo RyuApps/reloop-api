@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.reloop.api.common.ApiErrors;
 import com.reloop.api.common.ErrorCode;
+import com.reloop.api.common.RateLimit;
 import com.reloop.api.common.Result;
 import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.request.ItemTransactionMeetingRequest;
@@ -94,6 +95,7 @@ public class ItemTransactionController {
 
     @Operation(summary = "取引申請状態更新", description = "取引申請を承認、拒否または撤回する。直接手渡しの承認時は待ち合わせ候補を、配送による物々交換の承認時は出品者の受取先を登録する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -106,6 +108,7 @@ public class ItemTransactionController {
             ErrorCode.ITEM_TRANSACTION_CANDIDATES_INVALID,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/status")
     public Result<ItemTransactionResponse> updateStatus(
             @PathVariable("uid") String uid, @Valid @RequestBody ItemTransactionStatusRequest request) {
@@ -117,6 +120,7 @@ public class ItemTransactionController {
 
     @Operation(summary = "手渡し予定保存", description = "当事者が直接手渡しの日時と場所を登録または更新する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -126,6 +130,7 @@ public class ItemTransactionController {
             ErrorCode.ITEM_TRANSACTION_HANDOVER_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/meeting")
     public Result<ItemTransactionResponse> saveMeeting(@PathVariable("uid") String uid,
             @Valid @RequestBody ItemTransactionMeetingRequest request) {
@@ -137,6 +142,7 @@ public class ItemTransactionController {
 
     @Operation(summary = "手渡し完了確認", description = "申請者が直接手渡しの完了を確認する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -148,6 +154,7 @@ public class ItemTransactionController {
             ErrorCode.ITEM_TRANSACTION_COMPLETION_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/handover-completion")
     public Result<ItemTransactionResponse> completeHandover(@PathVariable("uid") String uid) {
 
@@ -176,6 +183,7 @@ public class ItemTransactionController {
 
     @Operation(summary = "手渡し候補確定", description = "申請者が出品者の提示した候補日時を一つ選び、予定を確定する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -188,6 +196,7 @@ public class ItemTransactionController {
             ErrorCode.ITEM_TRANSACTION_MEETING_CONFIRMED,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/meeting-selection")
     public Result<ItemTransactionResponse> selectMeeting(@PathVariable("uid") String uid,
             @Valid @RequestBody ItemTransactionMeetingSelectionRequest request) {
@@ -216,6 +225,7 @@ public class ItemTransactionController {
 
     @Operation(summary = "発送確認", description = "発送者が荷物の発送を登録する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -225,6 +235,7 @@ public class ItemTransactionController {
             ErrorCode.ITEM_TRANSACTION_SHIPMENT_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/shipment-dispatch")
     public Result<ItemTransactionResponse> markShipped(@PathVariable("uid") String uid) {
 
@@ -235,6 +246,7 @@ public class ItemTransactionController {
 
     @Operation(summary = "受取確認", description = "受取人が相手の荷物の受取を確認する。")
     @ApiErrors({
+            ErrorCode.RATE_LIMITED,
             ErrorCode.AUTHENTICATION_FAILED,
             ErrorCode.AUTH_SERVICE_UNAVAILABLE,
             ErrorCode.ACCOUNT_NOT_REGISTERED,
@@ -246,6 +258,7 @@ public class ItemTransactionController {
             ErrorCode.ITEM_TRANSACTION_COMPLETION_UNAVAILABLE,
             ErrorCode.INTERNAL_ERROR
     })
+    @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/shipment-receipt")
     public Result<ItemTransactionResponse> markReceived(@PathVariable("uid") String uid) {
 
