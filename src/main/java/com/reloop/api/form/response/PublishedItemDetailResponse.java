@@ -15,7 +15,7 @@ import java.util.List;
  * @param tradeType 取引種別
  * @param exchangePreference 交換希望
  * @param handoverMethod 受け渡し方法
- * @param handoverDetails 手渡しの補足
+ * @param handoverDetails 受け渡しの補足
  * @param shippingFee 送料負担
  * @param sellerUid 出品者の公開 UID
  * @param sellerName 出品者の表示名

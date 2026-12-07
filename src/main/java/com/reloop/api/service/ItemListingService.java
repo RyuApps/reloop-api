@@ -376,7 +376,7 @@ public class ItemListingService {
 
         return new ItemListing(uid, seller.getId(), title, request.category(), request.condition(), description,
                 area == null ? "配送" : area, type, exchange ? text(request.exchangePreference()) : null,
-                method, prefecture, municipality, inPerson ? text(request.handoverDetails()) : null, fee);
+                method, prefecture, municipality, text(request.handoverDetails()), fee);
     }
 
     /**

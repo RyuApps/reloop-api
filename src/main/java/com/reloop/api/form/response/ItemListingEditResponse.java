@@ -15,7 +15,7 @@ import java.util.List;
  * @param handoverMethod 受け渡し方法
  * @param prefecture 手渡し先の都道府県
  * @param municipality 手渡し先の市区町村
- * @param handoverDetails 手渡しの補足
+ * @param handoverDetails 受け渡しの補足
  * @param shippingFee 送料負担
  * @param updatedAt 編集開始時の更新日時
  * @param images 表示順の画像

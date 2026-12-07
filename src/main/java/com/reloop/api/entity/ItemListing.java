@@ -102,7 +102,7 @@ public class ItemListing {
     private String handoverMunicipality;
 
     /**
-     * 手渡しの補足
+     * 受け渡しの補足
      */
     @Column(name = "handover_details")
     private String handoverDetails;
@@ -147,7 +147,7 @@ public class ItemListing {
      * @param handoverMethod 受け渡し方法
      * @param handoverPrefecture 手渡し先の都道府県
      * @param handoverMunicipality 手渡し先の市区町村
-     * @param handoverDetails 手渡しの補足
+     * @param handoverDetails 受け渡しの補足
      * @param shippingFee 送料負担
      */
     public ItemListing(
