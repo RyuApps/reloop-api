@@ -58,9 +58,29 @@ mvn spring-boot:run
 | --- | --- |
 | Knife4j | `http://127.0.0.1:8081/doc.html` |
 
-## 関連リポジトリ
+## ディレクトリ構成
 
-- [フロントエンド（reloop-web）](https://github.com/RyuApps/reloop-web)
+HTTP リクエストは `controller/` で受け付け、業務処理は `service/`、データベースへのアクセスは `repository/` が担当します。API の入出力型は `form/` にまとめます。
+
+```text
+reloop-api/
+├── src/
+│   └── main/
+│       └── java/com/reloop/api/
+│           ├── common/                       # 共通レスポンス、エラーコード、列挙型
+│           ├── config/                       # OpenAPI や Spring MVC の設定
+│           ├── controller/                   # REST API のエンドポイント
+│           ├── entity/                       # JPA エンティティ
+│           ├── form/
+│           │   ├── request/                  # API のリクエスト型
+│           │   └── response/                 # API のレスポンス型
+│           ├── repository/                   # データベースへのアクセス
+│           ├── security/                     # Firebase ID トークンの検証と認証情報
+│           ├── service/                      # 業務処理
+│           └── ReLoopApiApplication.java    # アプリケーションの起動クラス
+├── pom.xml                                   # Maven の依存関係とビルド設定
+└── README.md
+```
 
 ---
 
@@ -81,3 +101,7 @@ mvn spring-boot:run
 ![無償譲渡・配送の取引フロー](https://pub-34bffbfe0991467ca4ae6cf5fea8989d.r2.dev/review/20261207235038.png)
 
 ![物々交換・配送の取引フロー](https://pub-34bffbfe0991467ca4ae6cf5fea8989d.r2.dev/review/20261207235117.png)
+
+## 関連リポジトリ
+
+- [フロントエンド（reloop-web）](https://github.com/RyuApps/reloop-web)
