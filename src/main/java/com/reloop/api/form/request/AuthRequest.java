@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
  */
 public record AuthRequest(
         @NotBlank
-        @Size(max = 30)
+        @Size(max = 20)
         @Schema(description = "プロフィールに表示する名前", example = "山田花子")
         String username) {
 }
