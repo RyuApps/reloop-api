@@ -9,6 +9,7 @@ import com.reloop.api.form.request.ProfileRequest;
 import com.reloop.api.form.response.ProfileResponse;
 import com.reloop.api.service.ProfileService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -82,7 +83,9 @@ public class ProfileController {
     })
     @RateLimit(perMinute = 3, perDay = 20)
     @PutMapping(path = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Result<ProfileResponse> updateAvatar(@RequestPart("image") MultipartFile image) {
+    public Result<ProfileResponse> updateAvatar(
+            @Parameter(description = "アップロードするプロフィール画像")
+            @RequestPart("image") MultipartFile image) {
 
         ProfileResponse response = profileService.updateAvatar(image);
 

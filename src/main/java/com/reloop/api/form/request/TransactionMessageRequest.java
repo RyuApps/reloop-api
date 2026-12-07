@@ -1,5 +1,6 @@
 package com.reloop.api.form.request;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -8,5 +9,7 @@ import jakarta.validation.constraints.Size;
  *
  * @param text メッセージ本文
  */
-public record TransactionMessageRequest(@NotBlank @Size(max = 1000) String text) {
+public record TransactionMessageRequest(
+        @Schema(description = "メッセージ本文")
+        @NotBlank @Size(max = 1000) String text) {
 }

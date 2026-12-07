@@ -5,6 +5,8 @@ import java.time.OffsetDateTime;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.reloop.api.common.TransactionItemAccess;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * 取引当事者向けの取引情報
  *
@@ -37,13 +39,60 @@ import com.reloop.api.common.TransactionItemAccess;
  * @param offeredItemCoverUrl 交換品のメイン画像 URL
  */
 public record ItemTransactionResponse(
-        String uid, String status, OffsetDateTime createdAt, String direction,
-        String partnerUid, String partnerName, String partnerAvatarUrl, String itemUid, String itemTitle,
-        String itemCategory, String itemArea, String itemStatus, String tradeType,
-        String coverUrl, String offeredItemTitle, String handoverMethod, String shippingFee,
-        String applicationMessage, OffsetDateTime meetingAt, String meetingPlace,
-        String applicantShippingAddress, String sellerShippingAddress, String offeredItemUid, String offeredItemCategory,
-        String offeredItemCondition, String offeredItemStatus, String offeredItemCoverUrl) {
+        @Schema(description = "取引のUID")
+        String uid,
+        @Schema(description = "取引状態")
+        String status,
+        @Schema(description = "申請日時")
+        OffsetDateTime createdAt,
+        @Schema(description = "閲覧者から見た申請の方向")
+        String direction,
+        @Schema(description = "取引相手のUID")
+        String partnerUid,
+        @Schema(description = "取引相手の表示名")
+        String partnerName,
+        @Schema(description = "取引相手のプロフィール画像")
+        String partnerAvatarUrl,
+        @Schema(description = "対象出品のUID")
+        String itemUid,
+        @Schema(description = "アイテム名")
+        String itemTitle,
+        @Schema(description = "カテゴリーコード")
+        String itemCategory,
+        @Schema(description = "公開エリア")
+        String itemArea,
+        @Schema(description = "対象出品の公開状態")
+        String itemStatus,
+        @Schema(description = "申請時点の取引種別")
+        String tradeType,
+        @Schema(description = "メイン画像 URL")
+        String coverUrl,
+        @Schema(description = "交換品のアイテム名")
+        String offeredItemTitle,
+        @Schema(description = "申請時点の受け渡し方法")
+        String handoverMethod,
+        @Schema(description = "申請時点の送料負担")
+        String shippingFee,
+        @Schema(description = "申請メッセージ")
+        String applicationMessage,
+        @Schema(description = "待ち合わせ日時")
+        OffsetDateTime meetingAt,
+        @Schema(description = "待ち合わせ場所")
+        String meetingPlace,
+        @Schema(description = "閲覧が認められた申請者の受取先")
+        String applicantShippingAddress,
+        @Schema(description = "配送交換で申請者に共有する出品者の受取先")
+        String sellerShippingAddress,
+        @Schema(description = "交換品のUID")
+        String offeredItemUid,
+        @Schema(description = "交換品のカテゴリーコード")
+        String offeredItemCategory,
+        @Schema(description = "交換品の状態コード")
+        String offeredItemCondition,
+        @Schema(description = "交換品の公開状態")
+        String offeredItemStatus,
+        @Schema(description = "交換品のメイン画像 URL")
+        String offeredItemCoverUrl) {
 
     /**
      * 対象出品詳細の公開判定
@@ -52,6 +101,7 @@ public record ItemTransactionResponse(
      * @return 詳細を閲覧できる場合は true
      */
     @JsonProperty("itemCanViewDetail")
+    @Schema(description = "取引当事者が対象出品の詳細を閲覧できるかどうか")
     public boolean itemCanViewDetail() {
 
         return itemUid != null && TransactionItemAccess.canViewDetail(status, itemStatus);
@@ -64,6 +114,7 @@ public record ItemTransactionResponse(
      * @return 詳細を閲覧できる場合は true
      */
     @JsonProperty("offeredItemCanViewDetail")
+    @Schema(description = "取引当事者が交換品の詳細を閲覧できるかどうか")
     public boolean offeredItemCanViewDetail() {
 
         return offeredItemUid != null && TransactionItemAccess.canViewDetail(status, offeredItemStatus);

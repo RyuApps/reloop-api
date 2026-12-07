@@ -10,6 +10,7 @@ import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.response.PublishedItemResponse;
 import com.reloop.api.service.ItemFavoriteService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -58,7 +59,9 @@ public class ItemFavoriteController {
     })
     @RateLimit(perMinute = 30, perDay = 300)
     @PutMapping("/{uid}")
-    public Result<Boolean> add(@PathVariable("uid") String uid) {
+    public Result<Boolean> add(
+            @Parameter(description = "出品のUID")
+            @PathVariable("uid") String uid) {
 
         Boolean response = itemFavoriteService.add(uid);
 
@@ -76,7 +79,9 @@ public class ItemFavoriteController {
     })
     @RateLimit(perMinute = 30, perDay = 300)
     @DeleteMapping("/{uid}")
-    public Result<Boolean> remove(@PathVariable("uid") String uid) {
+    public Result<Boolean> remove(
+            @Parameter(description = "出品のUID")
+            @PathVariable("uid") String uid) {
 
         Boolean response = itemFavoriteService.remove(uid);
 

@@ -2,6 +2,8 @@ package com.reloop.api.form.response;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * 再出品レスポンス
  *
@@ -9,5 +11,11 @@ import java.util.List;
  * @param title アイテム名
  * @param images 完了画面に表示する画像
  */
-public record ItemListingRelistResponse(String uid, String title, List<ItemListingImageResponse> images) {
+public record ItemListingRelistResponse(
+        @Schema(description = "出品のUID")
+        String uid,
+        @Schema(description = "アイテム名")
+        String title,
+        @Schema(description = "完了画面に表示する画像")
+        List<ItemListingImageResponse> images) {
 }

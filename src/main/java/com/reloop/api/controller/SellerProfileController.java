@@ -8,6 +8,7 @@ import com.reloop.api.form.response.SellerListingsResponse;
 import com.reloop.api.form.response.SellerProfileResponse;
 import com.reloop.api.service.SellerProfileService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,9 @@ public class SellerProfileController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/{uid}")
-    public Result<SellerProfileResponse> getProfile(@PathVariable("uid") String uid) {
+    public Result<SellerProfileResponse> getProfile(
+            @Parameter(description = "出品者のUID")
+            @PathVariable("uid") String uid) {
 
         SellerProfileResponse response = sellerProfileService.getProfile(uid);
 
@@ -53,8 +56,12 @@ public class SellerProfileController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/{uid}/items")
-    public Result<SellerListingsResponse> getListings(@PathVariable("uid") String uid,
+    public Result<SellerListingsResponse> getListings(
+            @Parameter(description = "出品者のUID")
+            @PathVariable("uid") String uid,
+            @Parameter(description = "出品状態の絞り込み")
             @RequestParam(name = "status", defaultValue = "published") String status,
+            @Parameter(description = "ページ番号（1 始まり）")
             @RequestParam(name = "page", defaultValue = "1") int page) {
 
         SellerListingsResponse response = sellerProfileService.getListings(uid, status, page);

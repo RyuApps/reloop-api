@@ -18,6 +18,7 @@ import com.reloop.api.form.response.PublishedItemPageResponse;
 import com.reloop.api.service.ItemListingService;
 import com.reloop.api.service.PublishedItemService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -59,11 +60,17 @@ public class ItemListingController {
     })
     @GetMapping
     public Result<PublishedItemPageResponse> search(
+            @Parameter(description = "検索キーワード")
             @RequestParam(name = "keyword", defaultValue = "") String keyword,
+            @Parameter(description = "カテゴリーコード")
             @RequestParam(name = "category", defaultValue = "") String category,
+            @Parameter(description = "受け渡しエリア")
             @RequestParam(name = "area", defaultValue = "") String area,
+            @Parameter(description = "取引種別")
             @RequestParam(name = "tradeType", defaultValue = "") String tradeType,
+            @Parameter(description = "出品の並び順")
             @RequestParam(name = "order", defaultValue = "newest") String order,
+            @Parameter(description = "ページ番号（1 始まり）")
             @RequestParam(name = "page", defaultValue = "1") int page) {
 
         PublishedItemPageResponse response = publishedItemService.search(keyword, category, area, tradeType, order, page);
@@ -82,7 +89,9 @@ public class ItemListingController {
     })
     @RateLimit(perMinute = 120, perDay = 5000)
     @GetMapping("/{uid}")
-    public Result<PublishedItemDetailResponse> getPublished(@PathVariable("uid") String uid) {
+    public Result<PublishedItemDetailResponse> getPublished(
+            @Parameter(description = "出品のUID")
+            @PathVariable("uid") String uid) {
 
         PublishedItemDetailResponse response = publishedItemService.getDetail(uid);
 
@@ -101,7 +110,9 @@ public class ItemListingController {
     })
     @GetMapping("/mine")
     public Result<OwnedItemListingPageResponse> listMine(
+            @Parameter(description = "出品状態の絞り込み")
             @RequestParam(name = "status", defaultValue = "all") String status,
+            @Parameter(description = "ページ番号（1 始まり）")
             @RequestParam(name = "page", defaultValue = "1") int page) {
 
         OwnedItemListingPageResponse response = itemListingService.listMine(status, page);
@@ -125,7 +136,9 @@ public class ItemListingController {
     @RateLimit(perMinute = 3, perDay = 30)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<ItemListingResponse> publish(
+            @Parameter(description = "出品内容の JSON")
             @Valid @RequestPart("listing") ItemListingRequest request,
+            @Parameter(description = "アップロードする出品画像")
             @RequestPart("images") List<MultipartFile> images) {
 
         ItemListingResponse response = itemListingService.publish(request, images);
@@ -145,7 +158,9 @@ public class ItemListingController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/mine/{uid}")
-    public Result<ItemListingEditResponse> getEditable(@PathVariable("uid") String uid) {
+    public Result<ItemListingEditResponse> getEditable(
+            @Parameter(description = "出品のUID")
+            @PathVariable("uid") String uid) {
 
         ItemListingEditResponse response = itemListingService.getEditable(uid);
 
@@ -171,8 +186,11 @@ public class ItemListingController {
     @RateLimit(perMinute = 6, perDay = 100)
     @PutMapping(path = "/mine/{uid}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<ItemListingResponse> update(
+            @Parameter(description = "出品のUID")
             @PathVariable("uid") String uid,
+            @Parameter(description = "更新内容の JSON")
             @Valid @RequestPart("update") ItemListingUpdateRequest request,
+            @Parameter(description = "アップロードする出品画像")
             @RequestPart(name = "images", required = false) List<MultipartFile> images) {
 
         ItemListingResponse response = itemListingService.update(uid, request, images);
@@ -194,7 +212,9 @@ public class ItemListingController {
     })
     @RateLimit(perMinute = 10, perDay = 100)
     @PostMapping("/mine/{uid}/withdraw")
-    public Result<ItemListingResponse> withdraw(@PathVariable("uid") String uid) {
+    public Result<ItemListingResponse> withdraw(
+            @Parameter(description = "出品のUID")
+            @PathVariable("uid") String uid) {
 
         ItemListingResponse response = itemListingService.withdraw(uid);
 
@@ -215,7 +235,9 @@ public class ItemListingController {
     })
     @RateLimit(perMinute = 5, perDay = 50)
     @PostMapping("/mine/{uid}/relist")
-    public Result<ItemListingRelistResponse> relist(@PathVariable("uid") String uid) {
+    public Result<ItemListingRelistResponse> relist(
+            @Parameter(description = "出品のUID")
+            @PathVariable("uid") String uid) {
 
         ItemListingRelistResponse response = itemListingService.relist(uid);
 

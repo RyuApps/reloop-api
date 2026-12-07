@@ -17,6 +17,7 @@ import com.reloop.api.form.response.ItemTransactionShipmentResponse;
 import com.reloop.api.form.response.PublishedItemDetailResponse;
 import com.reloop.api.service.ItemTransactionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -50,7 +51,9 @@ public class ItemTransactionController {
     })
     @GetMapping
     public Result<ItemTransactionPageResponse> list(
+            @Parameter(description = "取引一覧の表示区分")
             @RequestParam(name = "section", defaultValue = "all") String section,
+            @Parameter(description = "ページ番号（1 始まり）")
             @RequestParam(name = "page", defaultValue = "1") int page) {
 
         ItemTransactionPageResponse response = itemTransactionService.list(section, page);
@@ -68,7 +71,9 @@ public class ItemTransactionController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/{uid}")
-    public Result<ItemTransactionResponse> getDetail(@PathVariable("uid") String uid) {
+    public Result<ItemTransactionResponse> getDetail(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid) {
 
         ItemTransactionResponse response = itemTransactionService.getDetail(uid);
 
@@ -86,7 +91,10 @@ public class ItemTransactionController {
     })
     @GetMapping("/{uid}/items/{itemUid}")
     public Result<PublishedItemDetailResponse> getItemDetail(
-            @PathVariable("uid") String uid, @PathVariable("itemUid") String itemUid) {
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid,
+            @Parameter(description = "取引対象の出品のUID")
+            @PathVariable("itemUid") String itemUid) {
 
         PublishedItemDetailResponse response = itemTransactionService.getItemDetail(uid, itemUid);
 
@@ -111,6 +119,7 @@ public class ItemTransactionController {
     @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/status")
     public Result<ItemTransactionResponse> updateStatus(
+            @Parameter(description = "取引のUID")
             @PathVariable("uid") String uid, @Valid @RequestBody ItemTransactionStatusRequest request) {
 
         ItemTransactionResponse response = itemTransactionService.updateStatus(uid, request);
@@ -132,7 +141,9 @@ public class ItemTransactionController {
     })
     @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/meeting")
-    public Result<ItemTransactionResponse> saveMeeting(@PathVariable("uid") String uid,
+    public Result<ItemTransactionResponse> saveMeeting(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid,
             @Valid @RequestBody ItemTransactionMeetingRequest request) {
 
         ItemTransactionResponse response = itemTransactionService.saveMeeting(uid, request);
@@ -156,7 +167,9 @@ public class ItemTransactionController {
     })
     @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/handover-completion")
-    public Result<ItemTransactionResponse> completeHandover(@PathVariable("uid") String uid) {
+    public Result<ItemTransactionResponse> completeHandover(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid) {
 
         ItemTransactionResponse response = itemTransactionService.completeHandover(uid);
 
@@ -174,7 +187,9 @@ public class ItemTransactionController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/{uid}/meeting-candidates")
-    public Result<List<ItemTransactionMeetingCandidateResponse>> listMeetingCandidates(@PathVariable("uid") String uid) {
+    public Result<List<ItemTransactionMeetingCandidateResponse>> listMeetingCandidates(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid) {
 
         List<ItemTransactionMeetingCandidateResponse> response = itemTransactionService.listMeetingCandidates(uid);
 
@@ -198,7 +213,9 @@ public class ItemTransactionController {
     })
     @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/meeting-selection")
-    public Result<ItemTransactionResponse> selectMeeting(@PathVariable("uid") String uid,
+    public Result<ItemTransactionResponse> selectMeeting(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid,
             @Valid @RequestBody ItemTransactionMeetingSelectionRequest request) {
 
         ItemTransactionResponse response = itemTransactionService.selectMeeting(uid, request.candidateUid());
@@ -216,7 +233,9 @@ public class ItemTransactionController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/{uid}/shipments")
-    public Result<List<ItemTransactionShipmentResponse>> listShipments(@PathVariable("uid") String uid) {
+    public Result<List<ItemTransactionShipmentResponse>> listShipments(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid) {
 
         List<ItemTransactionShipmentResponse> response = itemTransactionService.listShipments(uid);
 
@@ -237,7 +256,9 @@ public class ItemTransactionController {
     })
     @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/shipment-dispatch")
-    public Result<ItemTransactionResponse> markShipped(@PathVariable("uid") String uid) {
+    public Result<ItemTransactionResponse> markShipped(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid) {
 
         ItemTransactionResponse response = itemTransactionService.markShipped(uid);
 
@@ -260,7 +281,9 @@ public class ItemTransactionController {
     })
     @RateLimit(perMinute = 10, perDay = 100)
     @PutMapping("/{uid}/shipment-receipt")
-    public Result<ItemTransactionResponse> markReceived(@PathVariable("uid") String uid) {
+    public Result<ItemTransactionResponse> markReceived(
+            @Parameter(description = "取引のUID")
+            @PathVariable("uid") String uid) {
 
         ItemTransactionResponse response = itemTransactionService.markReceived(uid);
 

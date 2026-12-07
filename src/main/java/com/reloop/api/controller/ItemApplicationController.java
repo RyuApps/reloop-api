@@ -12,6 +12,7 @@ import com.reloop.api.form.response.ItemApplicationOfferResponse;
 import com.reloop.api.form.response.ItemApplicationResponse;
 import com.reloop.api.service.ItemApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -66,7 +67,9 @@ public class ItemApplicationController {
     })
     @RateLimit(perMinute = 5, perDay = 30)
     @PostMapping("/{listingUid}")
-    public Result<ItemApplicationResponse> apply(@PathVariable("listingUid") String listingUid,
+    public Result<ItemApplicationResponse> apply(
+            @Parameter(description = "取引を申し込む出品のUID")
+            @PathVariable("listingUid") String listingUid,
             @Valid @RequestBody ItemApplicationRequest request) {
 
         ItemApplicationResponse response = itemApplicationService.apply(listingUid, request);

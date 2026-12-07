@@ -9,6 +9,7 @@ import com.reloop.api.form.request.ItemReportRequest;
 import com.reloop.api.form.response.ItemReportResponse;
 import com.reloop.api.service.ItemReportService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -43,7 +44,9 @@ public class ItemReportController {
     })
     @RateLimit(perMinute = 5, perDay = 30)
     @PostMapping("/{listingUid}")
-    public Result<ItemReportResponse> submit(@PathVariable("listingUid") String listingUid,
+    public Result<ItemReportResponse> submit(
+            @Parameter(description = "通報する出品のUID")
+            @PathVariable("listingUid") String listingUid,
             @Valid @RequestBody ItemReportRequest request) {
 
         ItemReportResponse response = itemReportService.submit(listingUid, request);

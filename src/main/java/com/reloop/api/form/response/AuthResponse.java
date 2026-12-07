@@ -10,7 +10,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @param status アカウントの利用状態
  */
 public record AuthResponse(
-        @Schema(description = "ReLoop ユーザーの公開 UID", example = "a1b2c3d4")
+        @Schema(description = "ReLoop ユーザーのUID", example = "a1b2c3d4")
         String uid,
         @Schema(description = "プロフィールに表示する名前", example = "山田花子")
         String username,

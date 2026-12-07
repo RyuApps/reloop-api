@@ -10,6 +10,7 @@ import com.reloop.api.config.OpenApiConfig;
 import com.reloop.api.form.response.NotificationResponse;
 import com.reloop.api.service.NotificationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +57,9 @@ public class NotificationController {
     })
     @RateLimit(perMinute = 60, perDay = 1000)
     @PutMapping("/{uid}/read")
-    public Result<Boolean> markRead(@PathVariable("uid") String uid) {
+    public Result<Boolean> markRead(
+            @Parameter(description = "お知らせのUID")
+            @PathVariable("uid") String uid) {
 
         Boolean response = notificationService.markRead(uid);
 

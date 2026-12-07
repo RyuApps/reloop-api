@@ -12,6 +12,7 @@ import com.reloop.api.form.response.TransactionConversationResponse;
 import com.reloop.api.form.response.TransactionMessageResponse;
 import com.reloop.api.service.TransactionMessageService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -60,7 +61,9 @@ public class TransactionMessageController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/{partnerUid}/partner")
-    public Result<TransactionConversationResponse> getPartner(@PathVariable("partnerUid") String partnerUid) {
+    public Result<TransactionConversationResponse> getPartner(
+            @Parameter(description = "会話相手のUID")
+            @PathVariable("partnerUid") String partnerUid) {
 
         TransactionConversationResponse response = transactionMessageService.getPartner(partnerUid);
 
@@ -77,7 +80,9 @@ public class TransactionMessageController {
             ErrorCode.INTERNAL_ERROR
     })
     @GetMapping("/{partnerUid}")
-    public Result<List<TransactionMessageResponse>> listMessages(@PathVariable("partnerUid") String partnerUid) {
+    public Result<List<TransactionMessageResponse>> listMessages(
+            @Parameter(description = "会話相手のUID")
+            @PathVariable("partnerUid") String partnerUid) {
 
         List<TransactionMessageResponse> response = transactionMessageService.listMessages(partnerUid);
 
@@ -98,7 +103,9 @@ public class TransactionMessageController {
     })
     @RateLimit(perMinute = 30, perDay = 500)
     @PostMapping("/{partnerUid}")
-    public Result<TransactionMessageResponse> send(@PathVariable("partnerUid") String partnerUid,
+    public Result<TransactionMessageResponse> send(
+            @Parameter(description = "会話相手のUID")
+            @PathVariable("partnerUid") String partnerUid,
             @Valid @RequestBody TransactionMessageRequest request) {
 
         TransactionMessageResponse response = transactionMessageService.send(partnerUid, request.text());
@@ -118,7 +125,10 @@ public class TransactionMessageController {
     })
     @RateLimit(perMinute = 120, perDay = 5000)
     @PutMapping("/{partnerUid}/read/{throughUid}")
-    public Result<Boolean> markRead(@PathVariable("partnerUid") String partnerUid,
+    public Result<Boolean> markRead(
+            @Parameter(description = "会話相手のUID")
+            @PathVariable("partnerUid") String partnerUid,
+            @Parameter(description = "既読にする範囲の最後のメッセージ UID")
             @PathVariable("throughUid") String throughUid) {
 
         Boolean response = transactionMessageService.markRead(partnerUid, throughUid);

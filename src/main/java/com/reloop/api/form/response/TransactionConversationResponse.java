@@ -2,6 +2,8 @@ package com.reloop.api.form.response;
 
 import java.time.OffsetDateTime;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * 相手ごとの会話概要
  *
@@ -14,6 +16,18 @@ import java.time.OffsetDateTime;
  * @param canSend 相手に送信できるかどうか
  */
 public record TransactionConversationResponse(
-        String uid, String partnerName, String partnerAvatarUrl, String latestText,
-        OffsetDateTime latestSentAt, boolean unread, boolean canSend) {
+        @Schema(description = "会話相手のUID")
+        String uid,
+        @Schema(description = "相手の表示名")
+        String partnerName,
+        @Schema(description = "相手のプロフィール画像")
+        String partnerAvatarUrl,
+        @Schema(description = "最後のメッセージ本文")
+        String latestText,
+        @Schema(description = "最後の送信日時")
+        OffsetDateTime latestSentAt,
+        @Schema(description = "未読メッセージの有無")
+        boolean unread,
+        @Schema(description = "相手に送信できるかどうか")
+        boolean canSend) {
 }
