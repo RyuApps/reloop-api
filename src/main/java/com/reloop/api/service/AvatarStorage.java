@@ -42,10 +42,13 @@ class AvatarStorage {
     String replace(String uid, String oldUrl, MultipartFile image) {
 
         byte[] content = JpegImages.normalize(image, MAX_EDGE, true, ErrorCode.AVATAR_INVALID);
-        String directory = "reloop/avatars/" + uid + "/";
+        String directory = "avatars/" + uid + "/";
         String object = directory + UUID.randomUUID() + ".jpg";
         String urlPrefix = storage.url("");
-        String previousObject = previousObject(oldUrl, urlPrefix, directory);
+        String currentObject = previousObject(oldUrl, urlPrefix, directory);
+        String previousObject = currentObject != null
+                ? currentObject
+                : previousObject(oldUrl, urlPrefix, "reloop/" + directory);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             /**
              * 不要画像の削除

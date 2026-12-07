@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.reloop.api.common.ApiException;
 import com.reloop.api.common.ErrorCode;
@@ -315,10 +316,13 @@ public class ItemListingService {
         // 一意制約に抵触しないよう、既存の表示順を空けてから新しい順序を設定する。
         imageRepository.flush();
 
-        String prefix = "reloop/items/" + listing.getUid() + "/";
+        String prefix = "items/" + listing.getUid() + "/";
         List<String> removedKeys = removed.stream()
-                .filter(image -> storage.url(prefix + image.getUid() + ".jpg").equals(image.getImageUrl()))
-                .map(image -> prefix + image.getUid() + ".jpg")
+                .flatMap(image -> {
+                    String key = prefix + image.getUid() + ".jpg";
+                    return Stream.of(key, "reloop/" + key)
+                            .filter(candidate -> storage.url(candidate).equals(image.getImageUrl()));
+                })
                 .toList();
         List<String> attemptedKeys = new ArrayList<>();
         registerImageCleanup(attemptedKeys, removedKeys);
@@ -425,7 +429,7 @@ public class ItemListingService {
     private void uploadImage(String uid, Long listingId, int order, byte[] content, List<String> attemptedKeys) {
 
         String imageUid = newUid();
-        String key = "reloop/items/" + uid + "/" + imageUid + ".jpg";
+        String key = "items/" + uid + "/" + imageUid + ".jpg";
         attemptedKeys.add(key);
         try {
             storage.putJpeg(key, content);
