@@ -22,6 +22,16 @@ import org.springframework.data.repository.query.Param;
 public interface ItemListingRepository extends JpaRepository<ItemListing, Long> {
 
     /**
+     * 取引対象の出品取得
+     * 取引に含まれる内部 ID の範囲で公開 UID を照会する。
+     *
+     * @param uid 出品の公開 UID
+     * @param ids 取引に含まれる出品の内部 ID
+     * @return 該当する出品
+     */
+    Optional<ItemListing> findByUidAndIdIn(String uid, List<Long> ids);
+
+    /**
      * 閲覧数の加算
      * 公開中の出品の閲覧数を一件加算する。
      *

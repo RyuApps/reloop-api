@@ -27,6 +27,8 @@ import java.util.List;
  * @param viewCount 出品者本人を除く詳細画面の閲覧数
  * @param favoriteCount 現在のお気に入り登録数
  * @param ownListing 閲覧者本人の出品かどうか
+ * @param published 公開中のアイテムかどうか
+ * @param canContactSeller 出品者に問い合わせできるかどうか
  * @param images 表示順の画像
  */
 public record PublishedItemDetailResponse(
@@ -51,5 +53,7 @@ public record PublishedItemDetailResponse(
         long viewCount,
         long favoriteCount,
         boolean ownListing,
+        boolean published,
+        boolean canContactSeller,
         List<ItemListingImageResponse> images) {
 }

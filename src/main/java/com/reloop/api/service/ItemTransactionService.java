@@ -17,6 +17,7 @@ import com.reloop.api.entity.TransactionShipment;
 import com.reloop.api.entity.UserEntity;
 import com.reloop.api.form.request.ItemTransactionMeetingRequest;
 import com.reloop.api.form.request.ItemTransactionStatusRequest;
+import com.reloop.api.form.response.PublishedItemDetailResponse;
 import com.reloop.api.form.response.ItemTransactionMeetingCandidateResponse;
 import com.reloop.api.form.response.ItemTransactionPageResponse;
 import com.reloop.api.form.response.ItemTransactionResponse;
@@ -45,6 +46,9 @@ public class ItemTransactionService {
 
     /** 出品情報リポジトリ */
     private final ItemListingRepository listingRepository;
+
+    /** 公開アイテムサービス */
+    private final PublishedItemService publishedItemService;
 
     /** 待ち合わせ候補リポジトリ */
     private final TransactionMeetingCandidateRepository candidateRepository;
@@ -103,6 +107,24 @@ public class ItemTransactionService {
 
         return transactionRepository.findParticipatingByUid(requireAccountId(), uid)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    /**
+     * 取引対象アイテムの詳細取得
+     * 当事者確認後に取引に含まれる出品の詳細を返す。
+     *
+     * @param uid 取引の公開 UID
+     * @param itemUid 出品の公開 UID
+     * @return 取引対象アイテムの詳細
+     */
+    @Transactional(readOnly = true)
+    public PublishedItemDetailResponse getItemDetail(String uid, String itemUid) {
+
+        Long accountId = requireAccountId();
+        ItemTransaction transaction = transactionRepository.findParticipatingEntityByUid(accountId, uid)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND));
+
+        return publishedItemService.getTransactionItemDetail(transaction, itemUid, accountId);
     }
 
     /**

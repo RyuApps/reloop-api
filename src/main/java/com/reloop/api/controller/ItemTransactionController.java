@@ -13,6 +13,7 @@ import com.reloop.api.form.response.ItemTransactionMeetingCandidateResponse;
 import com.reloop.api.form.response.ItemTransactionPageResponse;
 import com.reloop.api.form.response.ItemTransactionResponse;
 import com.reloop.api.form.response.ItemTransactionShipmentResponse;
+import com.reloop.api.form.response.PublishedItemDetailResponse;
 import com.reloop.api.service.ItemTransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -69,6 +70,24 @@ public class ItemTransactionController {
     public Result<ItemTransactionResponse> getDetail(@PathVariable("uid") String uid) {
 
         ItemTransactionResponse response = itemTransactionService.getDetail(uid);
+
+        return Result.success(response);
+    }
+
+    @Operation(summary = "取引対象アイテム詳細取得", description = "取引で扱う出品の詳細を当事者に返す。")
+    @ApiErrors({
+            ErrorCode.AUTHENTICATION_FAILED,
+            ErrorCode.AUTH_SERVICE_UNAVAILABLE,
+            ErrorCode.ACCOUNT_NOT_REGISTERED,
+            ErrorCode.ACCOUNT_UNAVAILABLE,
+            ErrorCode.RESOURCE_NOT_FOUND,
+            ErrorCode.INTERNAL_ERROR
+    })
+    @GetMapping("/{uid}/items/{itemUid}")
+    public Result<PublishedItemDetailResponse> getItemDetail(
+            @PathVariable("uid") String uid, @PathVariable("itemUid") String itemUid) {
+
+        PublishedItemDetailResponse response = itemTransactionService.getItemDetail(uid, itemUid);
 
         return Result.success(response);
     }
