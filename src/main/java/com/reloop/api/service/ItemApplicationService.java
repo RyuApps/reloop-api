@@ -112,6 +112,9 @@ public class ItemApplicationService {
 
         String shippingAddress = null;
         if ("shipping".equals(listing.getHandoverMethod())) {
+            if (!ItemListingService.supportsShippingFee(listing.getShippingFee(), exchange)) {
+                throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND);
+            }
             if (request.shippingAddress() == null || request.shippingAddress().isBlank()) {
                 throw new ApiException(ErrorCode.ITEM_APPLICATION_SHIPPING_ADDRESS_REQUIRED);
             }

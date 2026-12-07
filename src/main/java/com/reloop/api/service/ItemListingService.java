@@ -86,7 +86,23 @@ public class ItemListingService {
     private static final Set<String> TRADE_TYPES = Set.of("gift", "exchange");
 
     /** 送料負担コード */
-    private static final Set<String> SHIPPING_FEES = Set.of("prepaid", "collect", "discuss");
+    private static final Set<String> SHIPPING_FEES = Set.of("prepaid", "collect");
+
+    /** 物々交換でのみ選択できる送料負担コード */
+    private static final Set<String> EXCHANGE_SHIPPING_FEES = Set.of("both-prepaid", "both-collect");
+
+    /**
+     * 送料負担の確認
+     * 取引種別に応じて設定できる送料負担かを確認する。
+     *
+     * @param fee 送料負担コード
+     * @param exchange 物々交換の場合は true
+     * @return 設定可能な場合は true
+     */
+    static boolean supportsShippingFee(String fee, boolean exchange) {
+
+        return fee != null && (SHIPPING_FEES.contains(fee) || (exchange && EXCHANGE_SHIPPING_FEES.contains(fee)));
+    }
 
     /**
      * アイテムの公開
@@ -370,7 +386,7 @@ public class ItemListingService {
             if (area.length() > MAX_AREA_LENGTH) {
                 throw new ApiException(ErrorCode.VALIDATION_FAILED);
             }
-        } else if (fee == null || (!SHIPPING_FEES.contains(fee) && !(exchange && "both-prepaid".equals(fee)))) {
+        } else if (!supportsShippingFee(fee, exchange)) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED);
         }
 
